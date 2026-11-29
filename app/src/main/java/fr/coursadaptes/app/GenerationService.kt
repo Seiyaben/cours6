@@ -63,7 +63,7 @@ class GenerationService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         createChannel()
-        val notif = build("Création du cours en cours…", "Claude écrit le cours. Tu peux changer d'application.", true)
+        val notif = build("Claude travaille…", "Tu peux changer d'application.", true)
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_RUNNING, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         else startForeground(NOTIF_RUNNING, notif)
 
@@ -78,6 +78,13 @@ class GenerationService : Service() {
 
         thread(name = "generation") {
             val id = req.optString("id")
+            // Textes de la notification selon le travail demandé : cours, correction de devoir ou tri de photos.
+            val kind = req.optJSONObject("payload")?.optString("kind", "cours") ?: "cours"
+            val running = when (kind) { "devoir" -> "Correction du devoir en cours…"; "tri" -> "Claude range les photos…"; else -> "Création du cours en cours…" }
+            val doneTitle = when (kind) { "devoir" -> "La correction est prête"; "tri" -> "Les photos sont rangées"; else -> "Le cours est prêt" }
+            val doneText = when (kind) { "devoir" -> "Touche pour la lire."; "tri" -> "Touche pour vérifier le regroupement."; else -> "Touche pour le relire et l'enregistrer." }
+            val failTitle = when (kind) { "devoir" -> "La correction a échoué"; "tri" -> "Le rangement des photos a échoué"; else -> "La création du cours a échoué" }
+            notify(NOTIF_RUNNING, build(running, "Tu peux changer d'application.", true))
             try {
                 val key = Secrets(this).apiKey ?: throw ClaudeError("no_key", "Pas de clé API")
                 val p = req.getJSONObject("payload")
@@ -95,7 +102,7 @@ class GenerationService : Service() {
                 val maxEuros = p.optDouble("maxEuros", 0.30)
                 val inputEstimate = turns.sumOf { it.text.length } / 3L + photos.size * 1600L
                 val maxTokens = ClaudeService.maxTokensFor(maxEuros, inputEstimate)
-                if (maxTokens < 4000) throw ClaudeError("budget", "Le plafond de coût est trop bas pour ce cours (environ ${"%.2f".format(ClaudeService.costEuros(inputEstimate, 4000))} € minimum).")
+                if (maxTokens < 4000) throw ClaudeError("budget", "Le plafond de coût est trop bas pour cette demande (environ ${"%.2f".format(ClaudeService.costEuros(inputEstimate, 4000))} € minimum).")
 
                 var last = 0L
                 val r = ClaudeService(key).generate(turns, photos, maxTokens) { n ->
@@ -103,21 +110,21 @@ class GenerationService : Service() {
                     if (now - last > 1500) {
                         last = now
                         Generation.progress?.invoke(id, n)
-                        notify(NOTIF_RUNNING, build("Création du cours en cours…", "$n caractères écrits", true))
+                        notify(NOTIF_RUNNING, build(running, "$n caractères écrits", true))
                     }
                 }
                 val cost = ClaudeService.costEuros(r.inputTokens, r.outputTokens)
                 val json = JSONObject().put("text", r.text).put("truncated", r.truncated)
                     .put("inputTokens", r.inputTokens).put("outputTokens", r.outputTokens).put("coutEuros", cost)
                 Generation.finish(this, id, true, json.toString())
-                notify(NOTIF_DONE, build("Le cours est prêt", "Touche pour le relire et l'enregistrer.", false))
+                notify(NOTIF_DONE, build(doneTitle, doneText, false))
             } catch (e: ClaudeError) {
                 Generation.finish(this, id, false, JSONObject().put("code", e.code).put("message", e.message ?: "").toString())
-                notify(NOTIF_DONE, build("La création du cours a échoué", e.message ?: "Ouvre l'application pour voir le détail.", false))
+                notify(NOTIF_DONE, build(failTitle, e.message ?: "Ouvre l'application pour voir le détail.", false))
             } catch (e: Exception) {
                 val msg = e.javaClass.simpleName + (e.message?.let { " : $it" } ?: "")
                 Generation.finish(this, id, false, JSONObject().put("code", "error").put("message", msg).toString())
-                notify(NOTIF_DONE, build("La création du cours a échoué", "Ouvre l'application pour voir le détail.", false))
+                notify(NOTIF_DONE, build(failTitle, "Ouvre l'application pour voir le détail.", false))
             } finally {
                 Generation.markRunning(false)
                 runCatching { if (wake.isHeld) wake.release() }

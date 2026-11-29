@@ -21,6 +21,11 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if estParent();
     }
+    // Les devoirs corrigés : tout téléphone connecté les lit, seul le parent les crée ou les supprime.
+    match /devoirs/{id} {
+      allow read: if request.auth != null;
+      allow write: if estParent();
+    }
     // Les réglages de l'agent : seulement le parent.
     match /config/{id} {
       allow read, write: if estParent();

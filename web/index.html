@@ -131,6 +131,15 @@ textarea.tall{min-height:320px;font-size:.92rem}
 .feel{display:flex;gap:10px;flex-wrap:wrap}
 .feel .choice{flex:1 1 140px;text-align:center;font-weight:700}
 [hidden]{display:none!important}
+.mainnav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mainnav a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);text-decoration:none;font-family:var(--font-head);font-weight:600;font-size:1.05rem}
+.mainnav a[aria-current="page"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.mainnav svg{width:24px;height:24px}
+.corr{display:flex;gap:12px;align-items:flex-start}
+.corr .mark{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:700}
+.corr .mark.juste{background:var(--good-soft);color:var(--good)}
+.corr .mark.revoir{background:var(--warn-soft);color:var(--warn)}
+.corr .body{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
 .thumb{display:flex;flex-direction:column;gap:4px;font-size:.85rem}
 .thumb img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
@@ -564,6 +573,7 @@ let db=null, user=null, sample=null, isOwner=false, imagesOk=null, maxImages=5;
 let courses=[], loaded=false, loadError="";
 let agent={...AGENT_DEFAUT}, agentVersion=null;
 let retours=[];
+let devoirs=[], devBusy=false, devMsg="", devErr="";
 let prenom=lsGet("prenom")||"";
 let currentMatiere=lsGet("matiere")||"Toutes";
 let route="home", routeId="";
@@ -578,6 +588,8 @@ let session=null;     // {id, start, active, ms, errors}
 function readHash(){
   const h=location.hash.replace(/^#/,"");
   if(h==="parent"){ route="admin"; routeId=""; }
+  else if(h==="devoirs"){ route="devoirs"; routeId=""; }
+  else if(h.startsWith("devoir-")){ route="devoir"; routeId=h.slice(7); }
   else if(h.startsWith("cours-")){ route="course"; routeId=h.slice(6); }
   else { route="home"; routeId=""; }
 }
@@ -598,6 +610,8 @@ function render(){
   if(route!=="course") tick();
   if(route==="admin") return renderAdmin(v);
   if(route==="course") return renderCourse(v);
+  if(route==="devoirs") return renderDevoirs(v);
+  if(route==="devoir") return renderDevoir(v);
   return renderHome(v);
 }
 function isNew(c){ return c.createdAt && (Date.now()-c.createdAt) < 7*864e5; }
@@ -612,9 +626,11 @@ function renderHome(v){
   const mats=Object.keys(counts).sort((a,b)=>{const ia=MATIERES.indexOf(a), ib=MATIERES.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});
   if(currentMatiere!=="Toutes" && !counts[currentMatiere]) currentMatiere="Toutes";
   if(!courses.length){
+    v.append(mainNav("cours"));
     v.append(el("div",{class:"empty"}, el("p",{text:"Il n'y a pas encore de cours."}), el("p",{text:"Le parent crée les cours dans l'Espace parent. Ils apparaîtront ici, rangés par matière."})));
     return;
   }
+  v.append(mainNav("cours"));
   // 1. Bonjour et prochain cours
   const nx=nextCourse();
   const hello=el("div",{class:"hello"}, mascotSvg(!nx), el("div",null,
@@ -1251,6 +1267,158 @@ function renderEditor(v){
 }
 
 
+
+// ================= Devoirs corrigés par Claude =================
+const IC_COURS='<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 6v13.5" stroke="currentColor" stroke-width="1.8"/>';
+const IC_DEVOIR='<rect x="5" y="3.5" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 9l1.5 1.5 3-3M8.5 15h7M14.5 10h1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+function mainNav(cur){
+  return el("nav",{class:"mainnav","aria-label":"Menu principal"},
+    el("a",{href:"#accueil","aria-current":cur==="cours"?"page":null}, icon(IC_COURS), "Mes cours"),
+    el("a",{href:"#devoirs","aria-current":cur==="devoirs"?"page":null}, icon(IC_DEVOIR), "Mes devoirs"));
+}
+function devBilan(d){
+  const it=A(d.correction&&d.correction.exercices);
+  const ok=it.filter(x=>x.statut==="juste").length, rv=it.length-ok;
+  return it.length?`${ok} juste${ok>1?"s":""}`+(rv?`, ${rv} à revoir`:""):"";
+}
+function renderDevoirs(v){
+  v.append(mainNav("devoirs"));
+  v.append(el("div",{class:"row",style:"justify-content:space-between"}, el("h2",{text:"Mes devoirs corrigés"}),
+    el("a",{class:"btn primary",href:"#devoir-nouveau"},"Corriger un devoir")));
+  if(!loaded){ v.append(el("p",{class:"note",text:"Chargement…"})); return; }
+  if(!devoirs.length){
+    v.append(el("div",{class:"empty"}, el("p",{text:"Il n'y a pas encore de devoir corrigé."}), el("p",{text:"Le parent prend en photo le devoir fini. Claude propose une correction avec des explications."})));
+    return;
+  }
+  const list=el("div",{class:"cards"});
+  devoirs.forEach(d=>{
+    list.append(el("a",{class:"card",href:"#devoir-"+d.id}, matIcon(d.matiere),
+      el("div",{class:"grow"}, el("h3",{text:S(d.correction&&d.correction.titre)||S(d.titre)||"Devoir"}),
+        el("div",{class:"meta",text:[d.matiere, new Date(d.createdAt||0).toLocaleDateString("fr-FR"), devBilan(d)].filter(Boolean).join(" · ")}))));
+  });
+  v.append(list);
+}
+function devPrompt(d){
+  return `${majPrincipes(agent.principes)||PRINCIPES_ORIGINE}
+${S(agent.consignesPlus).trim()?"\nConsignes en plus du parent :\n"+agent.consignesPlus+"\n":""}
+TA MISSION ICI : corriger un devoir déjà fait par l'enfant, à partir des photos jointes (sa feuille, son cahier ou l'énoncé).
+- Commence par ce qui est réussi. Félicite l'effort, pas seulement le résultat.
+- Une erreur s'appelle « à revoir », jamais « faux » ni « nul ». Explique-la simplement, sans juger, avec la bonne méthode en 2 à 4 étapes courtes.
+- Phrases courtes, une idée par phrase, langage littéral, sans ironie ni expression figurée.
+- Si tu ne peux pas lire une réponse, dis-le (statut "illisible") au lieu de deviner.
+- Si l'énoncé manque, dis ce que tu as compris de la consigne.
+
+Matière : ${d.matiere}
+${d.titre?"Devoir : "+d.titre+"\n":""}${d.notes?"Remarques du parent : "+d.notes+"\n":""}
+FORMAT DE SORTIE OBLIGATOIRE : réponds uniquement avec un objet JSON valide, sans texte avant ni après, sans balises de code. Structure :
+{
+"titre": "titre court du devoir",
+"bravo": "1 à 2 phrases d'encouragement sincères, adressées à l'enfant",
+"exercices": [
+  {"numero": "Exercice 1, question a", "enonce": "rappel court de la question", "reponse_enfant": "ce que l'enfant a écrit",
+   "statut": "juste" | "a_revoir" | "incomplet" | "illisible",
+   "correction": "la bonne réponse", "explication": "pourquoi, en phrases courtes (vide si juste)", "etapes": ["méthode en 2 à 4 étapes si à revoir"], "astuce": "un truc pour s'en souvenir, ou chaîne vide"}
+],
+"points_forts": ["2 à 3 choses réussies"],
+"a_retravailler": ["1 à 3 notions à revoir, formulées positivement"],
+"conseils_parent": ["conseils courts pour aider à la maison"],
+"incertitudes": ["ce dont tu n'es pas sûr (écriture difficile à lire, programme...)"]
+}`;
+}
+function parseJsonObj(text){ const t=S(text); const a=t.indexOf("{"), b=t.lastIndexOf("}"); if(a<0||b<=a) throw new Error("Réponse sans JSON"); return JSON.parse(t.slice(a,b+1)); }
+async function finishDevoir(meta,res){
+  let c;
+  try{ c=parseJsonObj(res.text); if(!A(c.exercices).length) throw new Error("Correction incomplète"); }
+  catch(e){ if(res.truncated) throw {code:"budget",message:`La correction a été coupée : elle a atteint le plafond de coût (${(Number(agent.maxEuros)||0.30).toFixed(2).replace(".",",")} €). Augmente le plafond dans Réglages de l'agent.`}; throw e; }
+  const id=(await db.collection("devoirs").add({matiere:meta.matiere, titre:meta.titre||S(c.titre), notes:meta.notes||"", correction:c, coutEuros:typeof res.coutEuros==="number"?res.coutEuros:null, createdAt:Date.now()})).id;
+  lsSet("devoir-meta",null);
+  if(IS_APP){ try{ Android.clearGeneration(); }catch(_){} }
+  return id;
+}
+function devErrorText(e){ applyError(e); const t=genErr.replace("Clique encore sur Créer le cours.","Touche encore Corriger."); genErr=""; return t; }
+async function correctDevoir(d){
+  if(!sample){ devErr="La connexion à Claude n'est pas disponible ici."; render(); return; }
+  devBusy=true; devErr=""; devMsg="Claude lit le devoir… (environ 1 minute)"; render();
+  const messages=[{role:"user",content:devPrompt(d)}];
+  const meta={matiere:d.matiere, titre:d.titre, notes:d.notes};
+  if(IS_APP){ lsSet("brouillon-meta",null); lsSet("devoir-meta",JSON.stringify(meta)); }
+  try{
+    const res=await sample(messages,{modelTier:"complex",cache:false,kind:"devoir",images:d.images,maxEuros:Number(agent.maxEuros)||0.30,onText:({text})=>{ devMsg=`Claude écrit la correction… (${text.length} caractères)`; const n=$("#dev-status"); if(n) n.textContent=devMsg; }});
+    const id=await finishDevoir(meta,res);
+    devBusy=false; devMsg=""; go("devoir-"+id); return;
+  }catch(e){ devErr=devErrorText(e); lsSet("devoir-meta",null); }
+  devBusy=false; devMsg=""; render();
+}
+function renderDevoirForm(v){
+  v.append(el("div",null, el("a",{class:"btn",href:"#devoirs"},"← Mes devoirs")));
+  if(adminState!=="unlocked"){
+    v.append(el("p",{class:"notice",text:"La correction des devoirs est réservée au parent. Entre le mot de passe de l'Espace parent."}));
+    if(adminState==="setup"||adminState==="locked") renderLogin(v);
+    else v.append(el("div",{class:"err",text:"La correction n'est pas disponible ici."}));
+    return;
+  }
+  if(!imagesOk){ v.append(el("div",{class:"notice",text:"L'envoi de photos à Claude n'est pas disponible ici. Autorise les photos dans les permissions de la page, puis recharge-la."})); return; }
+  const sel=el("select",{id:"d-mat"}, [...MATIERES,"Autre"].map(m=>el("option",{value:m,text:m})));
+  const tit=el("input",{type:"text",id:"d-tit",placeholder:"Facultatif. Exemple : exercices 3 et 4 page 52"});
+  const files=el("input",{type:"file",id:"d-img",multiple:true,accept:"image/*"});
+  const notes=el("textarea",{id:"d-notes",style:"min-height:70px",placeholder:"Facultatif. Exemple : il a eu du mal avec la question 2."});
+  const form=el("form",{class:"panel"}, el("h3",{text:"Corriger un devoir"}),
+    el("ol",null, el("li",{text:"Prends en photo le devoir fini. Ajoute l'énoncé s'il est sur une autre page."}), el("li",{text:"Claude propose une correction avec des explications simples."}), el("li",{text:"La correction est enregistrée dans « Mes devoirs », lisible par ton enfant."})),
+    el("div",{class:"grid2"}, el("label",{class:"f",for:"d-mat"},"Matière",sel), el("label",{class:"f",for:"d-tit"},"Devoir",tit)),
+    el("label",{class:"f",for:"d-img"},`Photos du devoir (${maxImages} au maximum)`,files),
+    el("label",{class:"f",for:"d-notes"},"Remarques",notes),
+    IS_APP?el("p",{class:"note",text:`Coût : en général 0,05 à 0,15 €, au maximum ${(Number(agent.maxEuros)||0.30).toFixed(2).replace(".",",")} € (plafond des Réglages de l'agent).`}):null,
+    el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit",disabled:devBusy},"Corriger avec Claude"), el("span",{class:"meta",id:"dev-status",role:"status",text:devMsg})),
+    devErr?el("div",{class:"err",text:devErr}):null);
+  form.addEventListener("submit",(ev)=>{ ev.preventDefault(); if(devBusy) return;
+    const imgs=[...(files.files||[])].slice(0,maxImages);
+    if(!imgs.length){ devErr="Ajoute au moins une photo du devoir."; render(); return; }
+    correctDevoir({matiere:sel.value, titre:tit.value.trim(), notes:notes.value.trim(), images:imgs});
+  });
+  v.append(form);
+}
+let confirmDevDelete=false;
+function renderDevoir(v){
+  if(routeId==="nouveau") return renderDevoirForm(v);
+  v.append(el("div",null, el("a",{class:"btn",href:"#devoirs"},"← Mes devoirs")));
+  if(!loaded){ v.append(el("p",{class:"note",text:"Chargement…"})); return; }
+  const d=devoirs.find(x=>x.id===routeId);
+  if(!d){ v.append(el("div",{class:"empty",text:"Ce devoir n'existe plus."})); return; }
+  const c=d.correction||{};
+  v.append(el("div",{class:"row",style:"flex-wrap:nowrap"}, matIcon(d.matiere), el("div",null, el("p",{class:"part",text:d.matiere+" · "+new Date(d.createdAt||0).toLocaleDateString("fr-FR")}), el("h2",{style:"font-size:1.45rem",text:S(c.titre)||S(d.titre)||"Devoir"}))));
+  const mm=mascot(S(c.bravo)||"Bravo pour ton travail !", true);
+  v.append(mm||el("p",{class:"ok",text:S(c.bravo)||"Bravo pour ton travail !"}));
+  const bil=devBilan(d); if(bil) v.append(el("p",{class:"meta",text:"Bilan : "+bil+"."}));
+  A(c.exercices).forEach(x=>{
+    const ok=x.statut==="juste";
+    const lab={juste:"Juste",a_revoir:"À revoir",incomplet:"À compléter",illisible:"Difficile à lire"}[x.statut]||"À revoir";
+    v.append(el("section",{class:"panel"},
+      el("div",{class:"corr"}, el("span",{class:"mark "+(ok?"juste":"revoir"),"aria-hidden":"true",text:ok?"✓":"↺"}),
+        el("div",{class:"body"},
+          el("div",{class:"head-row"}, el("div",null, el("p",{class:"part",text:lab}), el("h3",{text:S(x.numero)||"Question"})), speakBtn(()=>txt(x.numero, x.enonce, lab, !ok&&x.correction&&("La bonne réponse : "+x.correction), x.explication, A(x.etapes), x.astuce))),
+          x.enonce?el("p",null, el("strong",{text:"Question : "}), S(x.enonce)):null,
+          x.reponse_enfant?el("p",null, el("strong",{text:"Ta réponse : "}), S(x.reponse_enfant)):null,
+          !ok&&x.correction?el("p",{class:"solved"}, el("strong",{text:"La bonne réponse : "}), S(x.correction)):null,
+          !ok&&S(x.explication)?el("p",{text:S(x.explication)}):null,
+          !ok&&A(x.etapes).length?el("ol",null, A(x.etapes).map(e=>el("li",{text:S(e)}))):null,
+          S(x.astuce)?el("p",{class:"notice"}, el("strong",{text:"Astuce : "}), S(x.astuce)):null))));
+  });
+  if(A(c.points_forts).length||A(c.a_retravailler).length) v.append(el("section",{class:"panel"},
+    A(c.points_forts).length?el("h3",{text:"Ce que tu as réussi"}):null, A(c.points_forts).length?el("ul",null,A(c.points_forts).map(x=>el("li",{text:S(x)}))):null,
+    A(c.a_retravailler).length?el("h3",{text:"Ce qu'on peut revoir ensemble"}):null, A(c.a_retravailler).length?el("ul",null,A(c.a_retravailler).map(x=>el("li",{text:S(x)}))):null));
+  if(A(c.conseils_parent).length||A(c.incertitudes).length){
+    const box=el("div",{hidden:true,style:"display:flex;flex-direction:column;gap:10px"},
+      A(c.conseils_parent).length?el("ul",null,A(c.conseils_parent).map(x=>el("li",{text:S(x)}))):null,
+      A(c.incertitudes).length?el("h3",{text:"Points dont Claude n'est pas sûr"}):null, A(c.incertitudes).length?el("ul",null,A(c.incertitudes).map(x=>el("li",{text:S(x)}))):null);
+    const b=el("button",{class:"btn",type:"button",onclick:()=>{ box.hidden=!box.hidden; b.textContent=box.hidden?"Afficher":"Cacher"; }},"Afficher");
+    v.append(el("section",{class:"panel"}, el("div",{class:"head-row"}, el("h3",{text:"Pour le parent"}), b), box));
+  }
+  if(adminState==="unlocked") v.append(el("div",{class:"row"}, confirmDevDelete
+    ? [el("span",{text:"Supprimer ce devoir pour de bon ?"}), el("button",{class:"btn danger",type:"button",onclick:async()=>{ try{ await db.doc("devoirs/"+d.id).delete(); }catch(e){} confirmDevDelete=false; go("devoirs"); }},"Oui, supprimer"), el("button",{class:"btn",type:"button",onclick:()=>{confirmDevDelete=false;render();}},"Non")]
+    : el("button",{class:"btn danger",type:"button",onclick:()=>{confirmDevDelete=true;render();}},"Supprimer ce devoir")));
+  if(d.coutEuros!=null&&adminState==="unlocked") v.append(el("p",{class:"meta",text:"Coût de la correction : environ "+Number(d.coutEuros).toFixed(2).replace(".",",")+" €"}));
+}
+
 // ================= Plusieurs cours à partir de photos =================
 // 1. Claude regarde les photos et note la matière et le chapitre de chacune.
 // 2. Le parent vérifie et corrige le regroupement.
@@ -1274,7 +1442,7 @@ Pour chaque photo, indique :
 - "indice" : en une phrase courte, ce que tu vois qui te permet de le dire.
 ${known.length?"Chapitres déjà trouvés sur les photos précédentes (réutilise exactement le même titre si une photo en fait partie) : "+known.map(k=>`${k.matiere} / ${k.chapitre}`).join(" ; ")+".\n":""}Si tu ne peux pas lire la photo, mets "matiere": "Autre" et "chapitre": "À vérifier".
 Réponds uniquement avec ce JSON, sans texte avant ni après : {"photos":[{"n":1,"matiere":"...","chapitre":"...","indice":"..."}]}`;
-      const res=await sample([{role:"user",content:prompt}],{modelTier:"default",cache:false,images:chunk,maxEuros:0.20});
+      const res=await sample([{role:"user",content:prompt}],{modelTier:"default",cache:false,images:chunk,maxEuros:0.20,kind:"tri"});
       let t=S(res.text); const a=t.indexOf("{"), b=t.lastIndexOf("}");
       const o=JSON.parse(t.slice(a,b+1));
       chunk.forEach((_,i)=>{
@@ -1413,6 +1581,13 @@ function restoreGeneration(){
     if(saved&&saved.course&&!draft){ draft=saved; }
     const st=JSON.parse(Android.generationState()||"null");
     if(!st) return;
+    const dmeta=JSON.parse(lsGet("devoir-meta")||"null");
+    if(dmeta){
+      if(st.etat==="en_cours"){ devBusy=true; devMsg="Claude écrit la correction… Tu recevras une notification."; return; }
+      if(st.etat==="termine"){ finishDevoir(dmeta,st.resultat).then(id=>go("devoir-"+id)).catch(e=>{ devErr=devErrorText(e); lsSet("devoir-meta",null); }); }
+      else{ if(st.etat==="erreur") devErr=devErrorText(st.resultat||{}); else devErr="La correction a été interrompue. Touche encore Corriger."; lsSet("devoir-meta",null); try{ Android.clearGeneration(); }catch(_){} }
+      return;
+    }
     const meta=JSON.parse(lsGet("brouillon-meta")||"null");
     if(st.etat==="en_cours"){ if(meta){ draft=draft||{...meta,images:[]}; } genBusy=true; genMsg="Claude écrit le cours… Tu recevras une notification quand il sera prêt."; return; }
     if(st.etat==="termine"&&meta){ draft={...(draft||{}),...meta,images:[]}; try{ applyResult(meta.messages,st.resultat); }catch(e){ applyError(e); } }
@@ -1423,6 +1598,11 @@ function restoreGeneration(){
 }
 let showReadyBanner=false;
 window.__onOrphanGeneration=(ok,v)=>{
+  const dmeta=JSON.parse(lsGet("devoir-meta")||"null");
+  if(dmeta){ devBusy=false; devMsg="";
+    if(ok) finishDevoir(dmeta,v).then(id=>go("devoir-"+id)).catch(e=>{ devErr=devErrorText(e); render(); });
+    else { devErr=devErrorText(v||{}); lsSet("devoir-meta",null); render(); }
+    return; }
   const meta=JSON.parse(lsGet("brouillon-meta")||"null");
   genBusy=false;
   if(meta){ draft={...(draft||{}),...meta,images:[]}; }
@@ -1448,6 +1628,7 @@ const timer=setTimeout(()=>{ if(!loaded){ loadError="Les cours ne se chargent pa
   if(adminState==="unlocked") await loadAdminData();
   if(db){
     db.doc("profil/enfant").onSnapshot(s=>{ const p=s.exists?S((s.data()||{}).prenom).trim():""; if(s.exists&&p!==prenom){ prenom=p; lsSet("prenom",p||null); if(route==="home") render(); } },()=>{});
+    db.collection("devoirs").onSnapshot(snap=>{ devoirs=snap.docs.map(d=>({id:d.id,...(d.data()||{})})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); if(route==="devoirs"||route==="devoir") render(); },()=>{});
     db.collection("cours").onSnapshot(snap=>{
       clearTimeout(timer);
       courses=snap.docs.map(d=>({id:d.id,...(d.data()||{})})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));

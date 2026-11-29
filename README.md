@@ -64,6 +64,10 @@ Les cours restent lisibles sans Internet.
 Pour qu'il arrive sur le téléphone de l'enfant, recolle le fichier `firestore.rules` à jour dans Firebase (Firestore > Règles),
 en remettant ton e-mail à la place de ADRESSE_DU_PARENT.
 
+**Devoirs corrigés** : onglet « Mes devoirs ». Le parent (mot de passe de l'Espace parent) prend le devoir en photo,
+Claude propose une correction bienveillante, visible ensuite sur les deux téléphones. Pour le partage, les règles
+`firestore.rules` à jour doivent être collées dans Firebase.
+
 **Notification « Nouveau cours disponible »** : quand le partage est actif, chaque téléphone vérifie
 environ toutes les 15 minutes, même application fermée, et affiche une notification si un cours est arrivé.
 Android peut retarder la vérification quand le téléphone économise la batterie.

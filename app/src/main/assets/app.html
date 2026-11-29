@@ -83,7 +83,9 @@
     status: ()=>parse(B.syncStatus()) || {},
     configure: (cfg)=>call((id)=>B.syncConfigure(id, JSON.stringify(cfg))).promise,
     now: ()=>call((id)=>B.syncNow(id)).promise,
-    setNotifs: (on)=>B.setNotifEnabled(!!on)
+    setNotifs: (on)=>B.setNotifEnabled(!!on),
+    // Projet Firebase de la famille, pré-rempli (une clé web Firebase n'est pas secrète : la protection vient des règles Firestore).
+    defaults: { projectId: "cours6-a8048", webKey: "AIzaSyDcqltHUSQuREmICe3wkvwLF4XD1OaYwl8" }
   };
   const caps = { db, user, sample, tts };
   window.claude = { use: async(name)=> (B && caps[name]) || null };
@@ -1082,8 +1084,9 @@ function syncPanel(){
   const st=window.__appSync.status();
   const msg=el("p",{class:"note",role:"status"});
   const mk=(id,label,type,val,ph)=>{ const i=el("input",{type,id,autocomplete:"off",placeholder:ph||""}); i.value=val||""; return [el("label",{class:"f",for:id},label,i), i]; };
-  const [lp,ip]=mk("s-proj","Identifiant du projet Firebase","text",st.projectId,"exemple : cours-6e-12345");
-  const [lk,ik]=mk("s-key","Clé web Firebase (Web API Key)","password","", st.actif?"Déjà enregistrée. Recolle-la pour changer de projet.":"AIza...");
+  const dft=window.__appSync.defaults||{};
+  const [lp,ip]=mk("s-proj","Identifiant du projet Firebase","text",st.projectId||dft.projectId||"","exemple : cours-6e-12345");
+  const [lk,ik]=mk("s-key","Clé web Firebase (Web API Key)","password", st.actif?"":(dft.webKey||""), st.actif?"Déjà enregistrée. Recolle-la pour changer de projet.":"AIza...");
   const [le,ie]=mk("s-mail","E-mail du compte parent (seulement sur ton téléphone)","text",st.email,"laisse vide sur le téléphone de l'enfant");
   const [lw,iw]=mk("s-pass","Mot de passe du compte parent","password","","");
   const when=st.derniereSynchro?new Date(st.derniereSynchro).toLocaleString("fr-FR"):"jamais";

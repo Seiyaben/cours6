@@ -83,7 +83,9 @@
     status: ()=>parse(B.syncStatus()) || {},
     configure: (cfg)=>call((id)=>B.syncConfigure(id, JSON.stringify(cfg))).promise,
     now: ()=>call((id)=>B.syncNow(id)).promise,
-    setNotifs: (on)=>B.setNotifEnabled(!!on)
+    setNotifs: (on)=>B.setNotifEnabled(!!on),
+    // Projet Firebase de la famille, pré-rempli (une clé web Firebase n'est pas secrète : la protection vient des règles Firestore).
+    defaults: { projectId: "cours6-a8048", webKey: "AIzaSyDcqltHUSQuREmICe3wkvwLF4XD1OaYwl8" }
   };
   const caps = { db, user, sample, tts };
   window.claude = { use: async(name)=> (B && caps[name]) || null };

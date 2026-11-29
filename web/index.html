@@ -992,8 +992,9 @@ function syncPanel(){
   const st=window.__appSync.status();
   const msg=el("p",{class:"note",role:"status"});
   const mk=(id,label,type,val,ph)=>{ const i=el("input",{type,id,autocomplete:"off",placeholder:ph||""}); i.value=val||""; return [el("label",{class:"f",for:id},label,i), i]; };
-  const [lp,ip]=mk("s-proj","Identifiant du projet Firebase","text",st.projectId,"exemple : cours-6e-12345");
-  const [lk,ik]=mk("s-key","Clé web Firebase (Web API Key)","password","", st.actif?"Déjà enregistrée. Recolle-la pour changer de projet.":"AIza...");
+  const dft=window.__appSync.defaults||{};
+  const [lp,ip]=mk("s-proj","Identifiant du projet Firebase","text",st.projectId||dft.projectId||"","exemple : cours-6e-12345");
+  const [lk,ik]=mk("s-key","Clé web Firebase (Web API Key)","password", st.actif?"":(dft.webKey||""), st.actif?"Déjà enregistrée. Recolle-la pour changer de projet.":"AIza...");
   const [le,ie]=mk("s-mail","E-mail du compte parent (seulement sur ton téléphone)","text",st.email,"laisse vide sur le téléphone de l'enfant");
   const [lw,iw]=mk("s-pass","Mot de passe du compte parent","password","","");
   const when=st.derniereSynchro?new Date(st.derniereSynchro).toLocaleString("fr-FR"):"jamais";

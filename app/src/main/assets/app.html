@@ -1050,6 +1050,15 @@ function renderAgent(v){
     catch(e){ msg.textContent="Échec de l'enregistrement ("+S(e&&e.code||e)+")."; }
   });
   v.append(f);
+  // Copier les réglages entre la page web et l'application
+  const xMsg=el("p",{class:"note",role:"status"});
+  const ximp=el("input",{type:"file",accept:".json,application/json",hidden:true});
+  ximp.addEventListener("change",async()=>{ if(ximp.files&&ximp.files[0]){ try{ await importAgent(JSON.parse(await ximp.files[0].text()),xMsg); }catch(e){ xMsg.textContent="Ce fichier n'est pas un fichier de réglages valide."; } } ximp.value=""; });
+  v.append(el("section",{class:"panel"}, el("h3",{text:"Mêmes réglages sur la page web et dans l'application"}),
+    el("p",{class:"note",text: IS_APP
+      ? "Exporte ces réglages dans un fichier, puis importe-le dans la page web (Espace parent > Réglages de l'agent). Les cours créés sur la page web suivront alors les mêmes consignes, sans payer l'API."
+      : "Importe ici le fichier de réglages exporté depuis l'application. Les cours créés sur cette page suivront les mêmes consignes. Le plafond de coût ne sert que dans l'application."}),
+    el("div",{class:"row"}, el("button",{class:"btn",type:"button",onclick:()=>exportAgent(xMsg)},"Exporter les réglages"), el("button",{class:"btn",type:"button",onclick:()=>ximp.click()},"Importer des réglages"), ximp), xMsg));
 }
 
 // ---------- Suivi ----------
@@ -1109,9 +1118,33 @@ async function exportCourses(msg){
     msg.textContent="Fichier enregistré : "+name;
   }catch(e){ msg.textContent = (e&&e.code)==="unavailable" ? "L'export n'est pas disponible ici." : "Export annulé."; }
 }
+// ---------- Export / import des réglages de l'agent (pour garder la page web et l'application identiques) ----------
+async function saveJson(name,data,msg){
+  try{
+    if(IS_APP){ Android.saveFile(name,data); msg.textContent="Choisis où enregistrer le fichier."; return; }
+    if(!downloads) throw {code:"unavailable"};
+    await downloads.save({filename:name,data:new Blob([data],{type:"application/json"})});
+    msg.textContent="Fichier enregistré : "+name;
+  }catch(e){ msg.textContent = (e&&e.code)==="unavailable" ? "L'export n'est pas disponible ici." : "Export annulé."; }
+}
+function exportAgent(msg){
+  const {updatedAt, ...ag}=agent;
+  return saveJson("reglages-agent-"+new Date().toISOString().slice(0,10)+".json", JSON.stringify({format:"agent-6e",version:1,exporte:Date.now(),agent:ag},null,1), msg);
+}
+async function importAgent(o,msg){
+  const a=o&&o.agent;
+  if(!a||typeof a!=="object"||!S(a.principes).trim()){ msg.textContent="Ce fichier ne contient pas de réglages d'agent valides."; return; }
+  const data={principes:S(a.principes), consignesPlus:S(a.consignesPlus), dessins:a.dessins!==false, interactifs:a.interactifs!==false,
+    nbExercices:Math.min(8,Math.max(1,parseInt(a.nbExercices,10)||AGENT_DEFAUT.nbExercices)), pauseMin:parseInt(a.pauseMin,10)||AGENT_DEFAUT.pauseMin,
+    guidage:S(a.guidage)||AGENT_DEFAUT.guidage, sections:A(a.sections).filter(x=>x&&S(x.nom).trim()).map(x=>({nom:S(x.nom),consigne:S(x.consigne)})),
+    maxEuros:agent.maxEuros||AGENT_DEFAUT.maxEuros, updatedAt:Date.now()};  // le plafond de coût reste celui de cet appareil
+  try{ await db.doc("config/agent").set(data); agent={...AGENT_DEFAUT,...data}; agentDirty=false; msg.textContent="Réglages de l'agent importés. Ils sont identiques à ceux du fichier."; if(route==="admin"&&adminTab==="agent") setTimeout(render,1200); }
+  catch(e){ msg.textContent="Échec de l'import ("+S(e&&e.code||e)+")."; }
+}
 async function importCourses(file,msg){
   try{
     const o=JSON.parse(await file.text());
+    if(o&&o.format==="agent-6e") return importAgent(o,msg);
     const list=A(o&&o.cours);
     if(!list.length){ msg.textContent="Ce fichier ne contient pas de cours."; return; }
     let added=0, skipped=0;

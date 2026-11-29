@@ -6,7 +6,10 @@
   const pending = {};
   let seq = 0;
   window.__bridge = {
-    done(id, ok, json){ const p=pending[id]; if(!p) return; delete pending[id]; let v; try{ v=JSON.parse(json); }catch(e){ v=json; } ok?p.resolve(v):p.reject(v); },
+    done(id, ok, json){ const p=pending[id];
+      if(!p){ // réponse d'une génération lancée avant la réouverture de l'application
+        if(window.__onOrphanGeneration){ let v; try{ v=JSON.parse(json); }catch(e){ v=json; } window.__onOrphanGeneration(ok, v); }
+        return; } delete pending[id]; let v; try{ v=JSON.parse(json); }catch(e){ v=json; } ok?p.resolve(v):p.reject(v); },
     progress(id, n){ const p=pending[id]; if(p&&p.onProgress) p.onProgress(n); },
     changed(){ emit(); }
   };
@@ -59,10 +62,10 @@
     const messages = typeof input==="string" ? [{role:"user",content:input}] : input;
     const imgs = [];
     for(const b of Array.from(opts.images||[]).slice(0,5)) imgs.push(await toJpeg(b));
-    const c = call((id)=>B.sample(id, JSON.stringify({messages, images:imgs})));
+    const c = call((id)=>B.sample(id, JSON.stringify({messages, images:imgs, maxEuros: opts.maxEuros||0.30})));
     if(opts.onText) pending[c.id].onProgress=(n)=>{ try{ opts.onText({text:{length:n}, delta:""}); }catch(e){} };
     const r = await c.promise;
-    return { text:r.text, truncated:!!r.truncated, modelTierApplied:"complex" };
+    return { text:r.text, truncated:!!r.truncated, coutEuros:r.coutEuros, modelTierApplied:"complex" };
   }
   sample.json = async(input, opts)=>JSON.parse((await sample(input, opts)).text);
   sample.limits = async()=>({ maxPromptBytes: 900000, images:{ maxCount:5, maxInputBytes:20000000, mediaTypes:["image/jpeg","image/png","image/webp","image/heic"] } });

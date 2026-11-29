@@ -1,6 +1,9 @@
 package fr.coursadaptes.app
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -32,6 +35,16 @@ class MainActivity : ComponentActivity() {
     private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         fileCallback?.onReceiveValue(uris.toTypedArray())
         fileCallback = null
+    }
+
+    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    /** Android 13+ : demande d'afficher les notifications (avancement de la création d'un cours). */
+    fun askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     private val createFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -97,6 +110,7 @@ class MainActivity : ComponentActivity() {
         val store = SyncedStore(this) { b.notifyChanged() }
         b = Bridge(this, webView, store, Secrets(this))
         bridge = b
+        bridge.attachGeneration()
         webView.addJavascriptInterface(bridge, "Android")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -128,6 +142,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        bridge.detachGeneration()
         bridge.shutdown()
         webView.destroy()
         super.onDestroy()

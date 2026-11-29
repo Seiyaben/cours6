@@ -69,38 +69,23 @@ class Bridge(
     @JavascriptInterface fun hasApiKey(): Boolean = secrets.apiKey != null
     @JavascriptInterface fun setApiKey(key: String) { secrets.apiKey = key.trim().ifBlank { null } }
 
-    // ---------- Claude ----------
+    // ---------- Claude (génération en arrière-plan) ----------
     @JavascriptInterface
     fun sample(id: String, payload: String) {
-        worker.execute {
-            try {
-                val key = secrets.apiKey ?: throw ClaudeError("no_key", "Pas de clé API")
-                val p = JSONObject(payload)
-                val msgs = p.getJSONArray("messages")
-                val turns = (0 until msgs.length()).map { i ->
-                    val m = msgs.getJSONObject(i)
-                    Turn(m.optString("role", "user"), m.optString("content", ""))
-                }
-                val imgs = p.optJSONArray("images") ?: JSONArray()
-                val photos = (0 until imgs.length()).map { i ->
-                    val o = imgs.getJSONObject(i)
-                    Photo(o.optString("mediaType", "image/jpeg"), o.getString("data"))
-                }
-                var last = 0L
-                val raw = ClaudeService(key).generate(turns, photos) { n ->
-                    val now = System.currentTimeMillis()
-                    if (now - last > 400) { last = now; js("window.__bridge&&window.__bridge.progress(${JSONObject.quote(id)},$n)") }
-                }
-                val truncated = raw.endsWith("\u0000TRUNCATED")
-                val text = raw.removeSuffix("\u0000TRUNCATED")
-                done(id, true, JSONObject().put("text", text).put("truncated", truncated).toString())
-            } catch (e: ClaudeError) {
-                done(id, false, err(e.code, e.message ?: ""))
-            } catch (e: Exception) {
-                done(id, false, err("error", e.javaClass.simpleName + (e.message?.let { " : $it" } ?: "")))
-            }
-        }
+        if (secrets.apiKey == null) { done(id, false, err("no_key", "Pas de clé API")); return }
+        if (Generation.running) { done(id, false, err("busy", "Un cours est déjà en cours de création")); return }
+        activity.runOnUiThread { activity.askNotificationPermission() }
+        Generation.start(activity.applicationContext, id, payload)
     }
+    /** État de la dernière génération (pour la retrouver après une fermeture de l'application). */
+    @JavascriptInterface fun generationState(): String = Generation.state(activity)?.toString() ?: "null"
+    @JavascriptInterface fun clearGeneration() = Generation.clear(activity)
+
+    fun attachGeneration() {
+        Generation.listener = { id, ok, json -> done(id, ok, json) }
+        Generation.progress = { id, n -> js("window.__bridge&&window.__bridge.progress(${JSONObject.quote(id)},$n)") }
+    }
+    fun detachGeneration() { Generation.listener = null; Generation.progress = null }
 
     // ---------- Voix ----------
     @JavascriptInterface fun ttsAvailable(): Boolean = ttsReady

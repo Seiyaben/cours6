@@ -31,7 +31,13 @@ par-dessus l'ancienne sans perdre les cours.
 2. *API Keys > Create Key*, copie la clé (`sk-ant-...`).
 3. Dans l'application : **Espace parent > Réglages de l'agent > Clé API Claude**, colle la clé, **Enregistrer la clé**.
 
-Un cours avec dessins coûte environ 0,05 à 0,15 €. Le modèle utilisé est Claude Opus 5.5.
+Un cours avec dessins coûte environ 0,10 à 0,25 €. Le modèle utilisé est Claude Opus 5.5.
+Dans **Réglages de l'agent > Plafond de coût par cours**, choisis le montant maximum (0,30 € par défaut) :
+Claude s'arrête avant de le dépasser. Le coût réel s'affiche sous l'aperçu de chaque cours.
+
+La création continue en arrière-plan : tu peux changer d'application ou verrouiller le téléphone.
+Une notification indique l'avancement, puis « Le cours est prêt ». Même si l'application a été fermée,
+le cours terminé t'attend dans l'Espace parent.
 
 ## 3. Partage automatique entre téléphones (Firebase, gratuit)
 

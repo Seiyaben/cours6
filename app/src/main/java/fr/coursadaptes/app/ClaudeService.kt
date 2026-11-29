@@ -21,6 +21,9 @@ data class Turn(val role: String, val text: String)
 /** Une photo jointe (JPEG ou PNG en base64). */
 data class Photo(val mediaType: String, val base64: String)
 
+/** Résultat d'une génération, avec les jetons consommés (pour estimer le coût). */
+data class GenResult(val text: String, val truncated: Boolean, val inputTokens: Long, val outputTokens: Long)
+
 /** Erreur lisible par la page : code + message. */
 class ClaudeError(val code: String, message: String) : Exception(message)
 
@@ -39,10 +42,10 @@ class ClaudeService(apiKey: String) {
      * [onProgress] reçoit le nombre de caractères déjà écrits.
      * Les photos sont jointes au premier message de l'utilisateur.
      */
-    fun generate(turns: List<Turn>, photos: List<Photo>, onProgress: (Int) -> Unit): String {
+    fun generate(turns: List<Turn>, photos: List<Photo>, maxTokens: Long, onProgress: (Int) -> Unit): GenResult {
         val builder = MessageCreateParams.builder()
             .model(MODEL)
-            .maxTokens(48000L)
+            .maxTokens(maxTokens.coerceIn(2000L, 64000L))
             .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.MEDIUM).build())
 
         turns.forEachIndexed { index, turn ->
@@ -72,6 +75,8 @@ class ClaudeService(apiKey: String) {
 
         val text = StringBuilder()
         var stopReason = ""
+        var inputTokens = 0L
+        var outputTokens = 0L
         try {
             client.messages().createStreaming(builder.build()).use { response ->
                 response.stream().forEach { event ->
@@ -81,8 +86,12 @@ class ClaudeService(apiKey: String) {
                             onProgress(text.length)
                         }
                     }
+                    event.messageStart().ifPresent { ms ->
+                        inputTokens = ms.message().usage().inputTokens()
+                    }
                     event.messageDelta().ifPresent { md ->
                         md.delta().stopReason().ifPresent { stopReason = it.toString() }
+                        outputTokens = md.usage().outputTokens()
                     }
                 }
             }
@@ -102,10 +111,23 @@ class ClaudeService(apiKey: String) {
         }
 
         if (stopReason.contains("refusal")) throw ClaudeError("refusal", "Claude a refusé")
-        return text.toString() + if (stopReason.contains("max_tokens")) "\u0000TRUNCATED" else ""
+        return GenResult(text.toString(), stopReason.contains("max_tokens"), inputTokens, outputTokens)
     }
 
     companion object {
         const val MODEL = "claude-opus-5-5"
+        // Tarifs Claude Opus 5.5 en dollars par million de jetons, et conversion approximative en euros.
+        const val INPUT_USD_PER_M = 4.0
+        const val OUTPUT_USD_PER_M = 20.0
+        const val EUR_PER_USD = 0.92
+
+        fun costEuros(inputTokens: Long, outputTokens: Long): Double =
+            (inputTokens * INPUT_USD_PER_M + outputTokens * OUTPUT_USD_PER_M) / 1_000_000.0 * EUR_PER_USD
+
+        /** Nombre maximum de jetons de sortie pour rester sous [euros], en gardant la part de l'entrée. */
+        fun maxTokensFor(euros: Double, inputTokensEstimate: Long): Long {
+            val budgetUsd = euros / EUR_PER_USD - inputTokensEstimate * INPUT_USD_PER_M / 1_000_000.0
+            return (budgetUsd / OUTPUT_USD_PER_M * 1_000_000.0).toLong()
+        }
     }
 }

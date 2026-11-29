@@ -330,7 +330,7 @@ Ton : bienveillant, encourageant, jamais infantilisant.
 Si tu n'es pas certain d'un point du programme de 6e, dis-le clairement.
 Tu n'es pas un professionnel de santé ni un substitut à l'enseignant, à l'AESH ou aux soignants : oriente vers eux pour toute question de suivi ou d'accompagnement.
 Termine en proposant d'ajuster selon ce qui a fonctionné ou non pour l'enfant.`;
-const AGENT_DEFAUT={ principes:PRINCIPES_ORIGINE, consignesPlus:"", dessins:true, interactifs:true, nbExercices:4, pauseMin:5, guidage:"progressif", sections:[] };
+const AGENT_DEFAUT={ principes:PRINCIPES_ORIGINE, consignesPlus:"", dessins:true, interactifs:true, nbExercices:4, pauseMin:5, guidage:"progressif", sections:[], maxEuros:0.30 };
 const PALETTE="var(--sky) ciel, var(--sea) et var(--sea-deep) eau, var(--land) herbe, var(--mountain) montagne, var(--soil) terre, var(--plant) plantes, var(--sun) soleil, var(--cloud) et var(--cloud-shade) nuages, var(--rain) pluie, var(--vapor) vapeur, var(--snow) neige, var(--ice) glace, var(--wood) bois, var(--stone) pierre, var(--skin) peau, var(--red), var(--yellow), var(--purple), var(--fg) texte, var(--muted) texte secondaire, var(--surface) fond clair";
 
 function formatSpec(ag){
@@ -422,6 +422,7 @@ function setExDone(c,i){ lsSet(`fait:${c.id||"apercu"}:${i}`,"1"); }
 function totalMinutes(c){ return A(c.exercices).reduce((s,e)=>s+minutesOf(e.minutes)+minutesOf(e.pause_minutes),0) + 10; }
 
 function renderHome(v){
+  if(showReadyBanner&&draft&&draft.course) v.append(el("div",{class:"ok",role:"status"}, "Un nouveau cours est prêt : « "+S(draft.course.titre)+" ». ", el("a",{href:"#parent"},"Ouvre l'Espace parent pour le relire.")));
   if(!loaded){ v.append(el("p",{class:"note",text: loadError || "Chargement des cours…"})); return; }
   const counts={}; courses.forEach(c=>{counts[c.matiere]=(counts[c.matiere]||0)+1;});
   const mats=Object.keys(counts).sort((a,b)=>{const ia=MATIERES.indexOf(a), ib=MATIERES.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});
@@ -668,6 +669,7 @@ async function computeAdminState(){
   }catch(e){ adminState="unavailable"; }
 }
 function renderAdmin(v){
+  showReadyBanner=false;
   v.append(el("h2",{text:"Espace parent"}));
   if(adminState==="unavailable"){ v.append(el("div",{class:"err",text:"L'Espace parent n'est pas disponible ici. Ouvre cette page sur claude.ai avec ton compte."})); return; }
   if(adminState==="notowner"){ v.append(el("div",{class:"notice",text:"Seul le propriétaire de cette page peut créer des cours. Ici, tu peux lire les cours."})); return; }
@@ -727,6 +729,8 @@ function renderAgent(v){
   const cbI=el("input",{type:"checkbox",id:"a-inter"}); cbI.checked=!!agent.interactifs;
   const nb=el("select",{id:"a-nb"}, [2,3,4,5,6].map(n=>el("option",{value:n,text:n+" exercices"}))); nb.value=String(agent.nbExercices||4);
   const pa=el("select",{id:"a-pause"}, [2,3,5,10].map(n=>el("option",{value:n,text:n+" minutes"}))); pa.value=String(agent.pauseMin||5);
+  const mx=el("select",{id:"a-max"}, [0.15,0.20,0.30,0.50,1.00].map(n=>el("option",{value:n,text:n.toFixed(2).replace(".",",")+" € maximum par cours"}))); 
+  [...mx.options].forEach(o=>{ if(Math.abs(parseFloat(o.value)-(agent.maxEuros||0.30))<0.001) mx.value=o.value; });
   const gu=el("select",{id:"a-guid"}, el("option",{value:"tres",text:"Très guidé tout le long"}), el("option",{value:"progressif",text:"Du plus guidé au plus autonome"}), el("option",{value:"autonome",text:"Plus autonome"})); gu.value=agent.guidage||"progressif";
   let secs=A(agent.sections).map(s=>({nom:S(s.nom),consigne:S(s.consigne)}));
   const secBox=el("div",{style:"display:flex;flex-direction:column;gap:10px"});
@@ -736,7 +740,7 @@ function renderAgent(v){
       secBox.append(el("div",{class:"item"}, el("div",{class:"grid2",style:"flex:1 1 320px"}, n, cc), el("button",{class:"btn danger",type:"button",onclick:()=>{secs.splice(k,1);agentDirty=true;paintSecs();}},"Retirer"))); }); };
   paintSecs();
   const msg=el("p",{class:"note",role:"status"});
-  [pr,plus,nb,pa,gu,cbD,cbI].forEach(x=>x.addEventListener("input",()=>agentDirty=true));
+  [pr,plus,nb,pa,gu,mx,cbD,cbI].forEach(x=>x.addEventListener("input",()=>agentDirty=true));
   if(IS_APP) v.append(apiKeyPanel());
   f.append(
     el("h3",{text:"Réglages de l'agent"}),
@@ -749,13 +753,15 @@ function renderAgent(v){
     el("label",{class:"check",for:"a-inter"},cbI,"Exercices interactifs autocorrigés (choix, relier, ranger)"),
     el("div",{class:"grid2"}, el("label",{class:"f",for:"a-nb"},"Nombre d'exercices",nb), el("label",{class:"f",for:"a-pause"},"Durée des pauses",pa)),
     el("label",{class:"f",for:"a-guid"},"Niveau de guidage",gu),
+    IS_APP?el("label",{class:"f",for:"a-max"},"Plafond de coût par cours",mx):null,
+    IS_APP?el("p",{class:"note",text:"Claude s'arrête avant de dépasser ce montant. Un cours avec dessins coûte en général 0,10 à 0,25 €. Si le plafond est trop bas, le cours peut être coupé : augmente-le ou demande moins d'exercices."}):null,
     el("h3",{text:"Sections en plus dans chaque cours"}),
     secBox,
     el("div",null, el("button",{class:"btn",type:"button",onclick:()=>{secs.push({nom:"",consigne:""});agentDirty=true;paintSecs();}},"Ajouter une section")),
     el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit"},"Enregistrer les réglages"), msg));
   f.addEventListener("submit",async(ev)=>{
     ev.preventDefault(); msg.textContent="Enregistrement…";
-    const data={principes:pr.value.trim()||PRINCIPES_ORIGINE, consignesPlus:plus.value.trim(), dessins:cbD.checked, interactifs:cbI.checked, nbExercices:parseInt(nb.value,10), pauseMin:parseInt(pa.value,10), guidage:gu.value, sections:secs.filter(s=>s.nom.trim()), updatedAt:Date.now()};
+    const data={principes:pr.value.trim()||PRINCIPES_ORIGINE, consignesPlus:plus.value.trim(), dessins:cbD.checked, interactifs:cbI.checked, nbExercices:parseInt(nb.value,10), pauseMin:parseInt(pa.value,10), guidage:gu.value, sections:secs.filter(s=>s.nom.trim()), maxEuros:parseFloat(mx.value)||0.30, updatedAt:Date.now()};
     try{ await db.doc("config/agent").set(data); agent={...AGENT_DEFAUT,...data}; agentDirty=false; msg.textContent="Réglages enregistrés. Ils serviront pour le prochain cours."; }
     catch(e){ msg.textContent="Échec de l'enregistrement ("+S(e&&e.code||e)+")."; }
   });
@@ -894,23 +900,38 @@ function parseCourse(text){
 async function generate(extraRequest){
   if(!sample){ genErr="La connexion à Claude n'est pas disponible sur cette page."; render(); return; }
   genBusy=true; genErr=""; genMsg="Claude prépare le cours… (1 à 3 minutes avec les dessins)"; render();
-  const opts={ modelTier:"complex", cache:false, onText:({text})=>{ genMsg=`Claude écrit le cours… (${text.length} caractères)`; const s=$("#gen-status"); if(s) s.textContent=genMsg; } };
+  const opts={ modelTier:"complex", cache:false, maxEuros:Number(agent.maxEuros)||0.30, onText:({text})=>{ genMsg=`Claude écrit le cours… (${text.length} caractères)`; const s=$("#gen-status"); if(s) s.textContent=genMsg; } };
   if(draft.images&&draft.images.length) opts.images=draft.images;
   const messages = extraRequest&&draft.messages
     ? [...draft.messages, {role:"user",content:`Modifie le cours selon cette demande du parent : ${extraRequest}\nRéponds avec le cours complet, au même format JSON.`}]
     : [{role:"user",content:buildPrompt(draft)}];
+  if(IS_APP) lsSet("brouillon-meta",JSON.stringify({matiere:draft.matiere,chapitre:draft.chapitre,source:draft.source,notes:draft.notes,messages}));
   try{
     const res=await sample(messages,opts);
-    draft.course=parseCourse(res.text);
-    draft.messages=[...messages,{role:"assistant",content:res.text}];
-    genMsg="";
-    if(res.truncated) genErr="La réponse a été coupée. Vérifie la fin du cours, ou demande une version plus courte.";
-  }catch(e){
+    applyResult(messages,res);
+  }catch(e){ applyError(e); }
+  genBusy=false; render();
+}
+function applyResult(messages,res){
+  genMsg="";
+  try{ draft.course=parseCourse(res.text); }
+  catch(e){
+    if(res.truncated){ genErr=`Le cours a été coupé : il a atteint le plafond de coût (${String(Number(agent.maxEuros||0.30).toFixed(2)).replace(".",",")} €). Augmente le plafond dans Réglages de l'agent, ou demande moins d'exercices.`; return; }
+    throw e;
+  }
+  draft.messages=[...messages,{role:"assistant",content:res.text}];
+  if(typeof res.coutEuros==="number"){ draft.cout=(draft.cout||0)+res.coutEuros; }
+  if(res.truncated) genErr="La réponse a été coupée à la fin (plafond de coût atteint). Vérifie la fin du cours.";
+  if(IS_APP){ lsSet("brouillon",JSON.stringify({...draft,images:[]})); try{ Android.clearGeneration(); }catch(_){} }
+}
+function applyError(e){
     const code=e&&e.code;
     genErr = code==="no_key" ? "Ajoute d'abord ta clé API Claude dans l'onglet Réglages de l'agent."
       : code==="auth" ? "La clé API Claude est refusée. Vérifie-la dans l'onglet Réglages de l'agent."
       : code==="billing" ? "Ton compte API Claude n'a plus de crédit. Ajoute du crédit sur platform.claude.com, rubrique Billing."
       : code==="network" ? "Pas de connexion Internet. Vérifie le Wi-Fi puis réessaie."
+      : code==="budget" ? S(e.message)
+      : code==="busy" ? "Un cours est déjà en cours de création. Attends la notification « Le cours est prêt »."
       : code==="refusal" ? "Claude a refusé de créer ce cours. Reformule la demande ou change le contenu."
       : code==="not_granted" ? "Tu as refusé l'accès à Claude pour cette page. Autorise-le dans le menu Permissions de la page pour créer des cours."
       : code==="rate_limited" ? "Trop de demandes en peu de temps. Attends quelques minutes puis réessaie."
@@ -918,10 +939,9 @@ async function generate(extraRequest){
       : e instanceof SyntaxError || /JSON|incomplet/.test(S(e&&e.message)) ? "La réponse de Claude n'était pas au bon format. Clique encore sur Créer le cours."
       : "La génération a échoué. Réessaie.";
     const detail=S(e&&e.message||e).slice(0,300);
-    if(detail && !/^\[object/.test(detail)) genErr+=" Détail technique : "+(code?code+" – ":"")+detail;
+    if(detail && code!=="budget" && !/^\[object/.test(detail)) genErr+=" Détail technique : "+(code?code+" – ":"")+detail;
     genMsg="";
-  }
-  genBusy=false; render();
+    if(IS_APP){ try{ Android.clearGeneration(); }catch(_){} }
 }
 function renderEditor(v){
   const sel=el("select",{id:"f-matiere"}, MATIERES.map(m=>el("option",{value:m,text:m})), el("option",{value:"Autre",text:"Autre matière…"}));
@@ -958,15 +978,16 @@ function renderEditor(v){
     v.append(el("section",{class:"panel"},
       el("h3",{text:"Aperçu : "+S(c.titre)}),
       el("p",{class:"note",text:"Relis le cours ci-dessous. Enregistre-le pour qu'il apparaisse dans la liste, ou demande une modification."}),
+      draft.cout?el("p",{class:"meta",text:"Coût de ce cours : environ "+draft.cout.toFixed(2).replace(".",",")+" €"}):null,
       el("div",{class:"row"},
         el("button",{class:"btn primary",type:"button",disabled:genBusy,onclick:async(ev)=>{
           ev.currentTarget.disabled=true; saveMsg.textContent="Enregistrement…";
           try{
-            const id=(await db.collection("cours").add({...c, matiere:draft.matiere, chapitre:draft.chapitre, source:S(draft.source).slice(0,20000), notes:draft.notes, createdAt:Date.now(), exemple:false})).id;
-            draft=null; genErr=""; currentMatiere="Toutes"; go("cours-"+id);
+            const id=(await db.collection("cours").add({...c, matiere:draft.matiere, chapitre:draft.chapitre, source:S(draft.source).slice(0,20000), notes:draft.notes, coutEuros:draft.cout||null, createdAt:Date.now(), exemple:false})).id;
+            draft=null; lsSet("brouillon",null); lsSet("brouillon-meta",null); genErr=""; currentMatiere="Toutes"; go("cours-"+id);
           }catch(e){ saveMsg.textContent="Échec de l'enregistrement ("+S(e&&e.code||e)+")."; }
         }},"Enregistrer le cours"),
-        el("button",{class:"btn",type:"button",onclick:()=>{draft.course=null;draft.messages=null;render();}},"Abandonner"), saveMsg),
+        el("button",{class:"btn",type:"button",onclick:()=>{draft.course=null;draft.messages=null;draft.cout=0;lsSet("brouillon",null);render();}},"Abandonner"), saveMsg),
       el("label",{class:"f",for:"f-remark"},"Demander une modification",remark),
       el("div",null, el("button",{class:"btn",type:"button",disabled:genBusy,onclick:()=>{ if(remark.value.trim()) generate(remark.value.trim()); }},"Modifier avec Claude"))));
     const keep=mode; mode="complet"; renderCourseContent(v,c,{parent:true}); mode=keep;
@@ -974,6 +995,31 @@ function renderEditor(v){
 }
 
 $("#btn-admin").addEventListener("click",()=>{ go(route==="admin"?"accueil":"parent"); });
+
+// ================= Reprise d'une génération (application) =================
+function restoreGeneration(){
+  try{
+    const saved=JSON.parse(lsGet("brouillon")||"null");
+    if(saved&&saved.course&&!draft){ draft=saved; }
+    const st=JSON.parse(Android.generationState()||"null");
+    if(!st) return;
+    const meta=JSON.parse(lsGet("brouillon-meta")||"null");
+    if(st.etat==="en_cours"){ if(meta){ draft=draft||{...meta,images:[]}; } genBusy=true; genMsg="Claude écrit le cours… Tu recevras une notification quand il sera prêt."; return; }
+    if(st.etat==="termine"&&meta){ draft={...(draft||{}),...meta,images:[]}; try{ applyResult(meta.messages,st.resultat); }catch(e){ applyError(e); } }
+    else if(st.etat==="erreur"){ if(meta) draft={...meta,images:[]}; applyError(st.resultat||{}); }
+    else if(st.etat==="interrompu"){ genErr="La création du cours a été interrompue. Clique encore sur Créer le cours."; Android.clearGeneration(); }
+    if(draft&&draft.course){ adminTab="nouveau"; showReadyBanner=true; }
+  }catch(e){}
+}
+let showReadyBanner=false;
+window.__onOrphanGeneration=(ok,v)=>{
+  const meta=JSON.parse(lsGet("brouillon-meta")||"null");
+  genBusy=false;
+  if(meta){ draft={...(draft||{}),...meta,images:[]}; }
+  if(ok&&meta){ try{ applyResult(meta.messages,v); }catch(e){ applyError(e); } } else applyError(v||{});
+  if(draft&&draft.course){ adminTab="nouveau"; showReadyBanner=true; }
+  render();
+};
 
 // ================= Démarrage =================
 readHash(); render();
@@ -988,6 +1034,7 @@ const timer=setTimeout(()=>{ if(!loaded){ loadError="Les cours ne se chargent pa
   if(sample&&sample.limits){ const l=await sample.limits().catch(()=>null); imagesOk=!!(l&&l.images); } else imagesOk=false;
   if(!db){ clearTimeout(timer); loadError="Les cours ne sont pas accessibles ici. Connecte-toi à claude.ai pour les lire."; }
   await computeAdminState();
+  if(IS_APP) restoreGeneration();
   if(adminState==="unlocked") await loadAdminData();
   if(db){
     db.collection("cours").onSnapshot(snap=>{

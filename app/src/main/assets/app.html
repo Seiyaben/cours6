@@ -238,7 +238,7 @@ a.card:hover{border-color:var(--accent)}
 .next .grow{flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px}
 .garden svg{display:block;width:100%;height:auto;border-radius:10px}
 .mascot{display:flex;align-items:center;gap:12px}
-.mascot svg{width:64px;height:64px;flex:none}
+.mascot svg,.hello svg{width:72px;height:72px;flex:none}
 .bubble{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 14px;position:relative}
 .badge.good{background:var(--good-soft);color:var(--good)}
 .comfort{display:flex;flex-direction:column;gap:12px}
@@ -325,7 +325,7 @@ function cleanSvg(src, label){
 }
 
 // ================= Réglages de confort (par appareil) =================
-const comfort={ taille: lsGet("c-taille")||"normal", calme: lsGet("c-calme")==="1", sons: lsGet("c-sons")!=="0", mascotte: lsGet("c-mascotte")!=="0" };
+const comfort={ taille: lsGet("c-taille")||"normal", calme: lsGet("c-calme")==="1", sons: lsGet("c-sons")!=="0", mascotte: ({"0":"aucune","1":"plume"})[lsGet("c-mascotte")]||lsGet("c-mascotte")||"plume" };
 function applyComfort(){
   document.body.classList.toggle("t-grand",comfort.taille==="grand");
   document.body.classList.toggle("t-tresgrand",comfort.taille==="tresgrand");
@@ -340,7 +340,7 @@ function renderComfort(){
     seg("Taille du texte","taille",[["normal","Normale"],["grand","Grande"],["tresgrand","Très grande"]]),
     seg("Couleurs","calme",[[false,"Douces"],[true,"Encore plus douces"]]),
     seg("Sons","sons",[[true,"Activés"],[false,"Coupés"]]),
-    seg("Plume la chouette","mascotte",[[true,"Affichée"],[false,"Cachée"]]));
+    seg("Mon compagnon","mascotte",[["plume","Plume la chouette"],["mila","Mila la renarde"],["pico","Pico le hérisson"],["aucune","Aucun"]]));
   // la mascotte apparaît ou disparaît tout de suite
   render();
 }
@@ -445,19 +445,76 @@ const MAT_AUTRE=["autre",'<path d="M12 4l2.3 5 5.2.5-4 3.5 1.2 5.2L12 15.5 7.3 1
 function matInfo(m){ return MAT_INFO[m]||MAT_AUTRE; }
 function matIcon(m,small){ const [k,paths]=matInfo(m); return el("span",{class:"mat-ic"+(small?" sm":""),style:`background:var(--m-${k})`}, icon(paths)); }
 
-// ================= Plume, la chouette (mascotte calme, sans animation) =================
-function owlSvg(){
-  const s=document.createElementNS(SVGNS,"svg"); s.setAttribute("viewBox","0 0 64 64"); s.setAttribute("aria-hidden","true");
-  s.innerHTML='<ellipse cx="32" cy="38" rx="20" ry="22" fill="var(--owl)"/><path d="M14 22l6 6M50 22l-6 6" stroke="var(--owl)" stroke-width="6" stroke-linecap="round"/>'
-   +'<ellipse cx="32" cy="44" rx="12" ry="14" fill="var(--owl-belly)"/>'
-   +'<circle cx="24" cy="30" r="7" fill="var(--owl-eye)"/><circle cx="40" cy="30" r="7" fill="var(--owl-eye)"/>'
-   +'<circle cx="25" cy="31" r="3" fill="var(--fg)"/><circle cx="39" cy="31" r="3" fill="var(--fg)"/>'
-   +'<path d="M29 37l3 4 3-4z" fill="var(--owl-beak)"/><path d="M24 58l2-3 2 3M36 58l2-3 2 3" stroke="var(--owl-beak)" stroke-width="2" fill="none" stroke-linecap="round"/>';
-  return s;
+// ================= Compagnons (mascottes calmes, sans animation), choisis dans Confort =================
+let _mid=0;
+const defs=(id)=>`<defs>
+<radialGradient id="sh${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#23313b" stop-opacity=".18"/><stop offset="1" stop-color="#23313b" stop-opacity="0"/></radialGradient>
+</defs>`;
+function eyes(x1,x2,y,r,mood,iris){
+  if(mood.startsWith("joy")) return `<path d="M${x1-r*.8} ${y+1}q${r*.8} -${r*1.1} ${r*1.6} 0M${x2-r*.8} ${y+1}q${r*.8} -${r*1.1} ${r*1.6} 0" stroke="#2b2420" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  const one=(x)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+.6}" cy="${y+.8}" r="${r*.62}" fill="${iris}"/><circle cx="${x+.8}" cy="${y+1}" r="${r*.36}" fill="#1f1a17"/><circle cx="${x+2}" cy="${y-1.4}" r="${r*.2}" fill="#fff"/>`;
+  return one(x1)+one(x2);
 }
-function mascot(msg){
-  if(!comfort.mascotte) return null;
-  return el("div",{class:"mascot"}, owlSvg(), el("div",{class:"bubble"}, el("span",{class:"meta",text:"Plume : "}), msg));
+// 1. Plume, chouette savante
+function owl(mood){ mood=mood+"_"+(++_mid); return `<svg viewBox="0 0 120 120">${defs("o"+mood)}
+<defs><linearGradient id="ob${mood}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7a17c"/><stop offset="1" stop-color="#9c7856"/></linearGradient>
+<linearGradient id="obe${mood}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7eddc"/><stop offset="1" stop-color="#e8d6bb"/></linearGradient></defs>
+<ellipse cx="60" cy="110" rx="34" ry="5" fill="url(#sho${mood})"/>
+<path d="M60 18c-26 0-38 20-38 46 0 26 16 42 38 42s38-16 38-42c0-26-12-46-38-46z" fill="url(#ob${mood})"/>
+<path d="M27 30l-6-14 16 8zM93 30l6-14-16 8z" fill="#9c7856"/>
+<path d="M24 62c-8 6-10 20-4 30 6-4 10-14 10-24zM96 62c8 6 10 20 4 30-6-4-10-14-10-24z" fill="#8a6748"/>
+<path d="M60 52c-16 0-22 14-22 28 0 14 9 22 22 22s22-8 22-22c0-14-6-28-22-28z" fill="url(#obe${mood})"/>
+<path d="M50 70q3 3 6 0M64 70q3 3 6 0M45 80q3 3 6 0M57 81q3 3 6 0M69 80q3 3 6 0M51 90q3 3 6 0M63 90q3 3 6 0" stroke="#cdb38f" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+<circle cx="45" cy="44" r="15" fill="#f3e6d1"/><circle cx="75" cy="44" r="15" fill="#f3e6d1"/>
+${eyes(45,75,45,9,mood,"#d39a3a")}
+<path d="M56 54l4 7 4-7q-4-2-8 0z" fill="#e3a54a"/>
+<circle cx="35" cy="57" r="4" fill="#eab7a6" opacity=".55"/><circle cx="85" cy="57" r="4" fill="#eab7a6" opacity=".55"/>
+${mood.startsWith("joy")?`<path d="M30 20l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#f3cf7c"/>`:`<rect x="40" y="94" width="40" height="13" rx="2" fill="#6aa9c9"/><path d="M60 94v13" stroke="#fff" stroke-width="1.5"/><path d="M43 97h13M64 97h13M43 101h11M64 101h11" stroke="#d8ecf6" stroke-width="1.2"/>`}
+<path d="M48 106l3-4 3 4M66 106l3-4 3 4" stroke="#e3a54a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`; }
+// 2. Mila, renarde douce
+function fox(mood){ mood=mood+"_"+(++_mid); return `<svg viewBox="0 0 120 120">${defs("f"+mood)}
+<defs><linearGradient id="fb${mood}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaa37a"/><stop offset="1" stop-color="#d4835a"/></linearGradient></defs>
+<ellipse cx="60" cy="111" rx="36" ry="5" fill="url(#shf${mood})"/>
+<path d="M86 100c18-2 26-18 20-34-4 10-12 14-22 14z" fill="#d4835a"/><path d="M104 74c3 4 3 9 2 12-4 2-9 1-12-1 5-2 8-6 10-11z" fill="#fbf3ea"/>
+<path d="M38 74c-4 12-2 30 22 32 24-2 26-20 22-32z" fill="url(#fb${mood})"/>
+<path d="M48 78c-1 10 2 24 12 24s13-14 12-24q-12 6-24 0z" fill="#fbf3ea"/>
+<path d="M30 22l10 26 16-12zM90 22l-10 26-16-12z" fill="#d4835a"/><path d="M34 30l7 15 8-7zM86 30l-7 15-8-7z" fill="#5c4033"/>
+<path d="M60 28c-22 0-34 16-34 32 0 14 14 22 34 22s34-8 34-22c0-16-12-32-34-32z" fill="url(#fb${mood})"/>
+<path d="M60 54c-10 0-24 4-30 10 4 10 16 16 30 16s26-6 30-16c-6-6-20-10-30-10z" fill="#fbf3ea"/>
+${eyes(46,74,52,7.5,mood,"#7a5236")}
+<ellipse cx="60" cy="64" rx="4.5" ry="3.2" fill="#3a2b25"/>
+<path d="M55 69q5 4 10 0" stroke="#3a2b25" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="38" cy="64" r="4" fill="#eaa38f" opacity=".6"/><circle cx="82" cy="64" r="4" fill="#eaa38f" opacity=".6"/>
+<path d="M44 106c0-4 3-6 6-6s6 2 6 6zM64 106c0-4 3-6 6-6s6 2 6 6z" fill="#5c4033"/>
+${mood.startsWith("joy")?`<path d="M18 30l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#f3cf7c"/>`:`<path d="M70 88l18-14" stroke="#8fb47a" stroke-width="4" stroke-linecap="round"/><path d="M86 75l4-3" stroke="#f3cf7c" stroke-width="4" stroke-linecap="round"/>`}
+</svg>`; }
+// 3. Pico, hérisson tranquille
+function hog(mood){ mood=mood+"_"+(++_mid); let spikes=""; for(let i=0;i<13;i++){ const a=(-170+i*13)*Math.PI/180; const x=60+Math.cos(a)*40,y=66+Math.sin(a)*38; const x2=60+Math.cos(a)*52,y2=66+Math.sin(a)*50; spikes+=`<path d="M${(60+Math.cos(a-.12)*36).toFixed(1)} ${(66+Math.sin(a-.12)*34).toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}L${(60+Math.cos(a+.12)*36).toFixed(1)} ${(66+Math.sin(a+.12)*34).toFixed(1)}z" fill="${i%2?'#8a7262':'#9d8574'}"/>`; }
+return `<svg viewBox="0 0 120 120">${defs("h"+mood)}
+<defs><linearGradient id="hf${mood}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e7d4"/><stop offset="1" stop-color="#e6d0b4"/></linearGradient></defs>
+<ellipse cx="60" cy="111" rx="38" ry="5" fill="url(#shh${mood})"/>
+${spikes}
+<path d="M60 30c-24 0-38 18-38 40 0 22 16 36 38 36s38-14 38-36c0-22-14-40-38-40z" fill="#9d8574"/>
+<path d="M60 44c-18 0-28 14-28 30 0 18 12 30 28 30s28-12 28-30c0-16-10-30-28-30z" fill="url(#hf${mood})"/>
+<circle cx="34" cy="46" r="7" fill="#e6d0b4"/><circle cx="86" cy="46" r="7" fill="#e6d0b4"/><circle cx="34" cy="46" r="3.5" fill="#d9a99a"/><circle cx="86" cy="46" r="3.5" fill="#d9a99a"/>
+${eyes(48,72,66,7,mood,"#4a3a30")}
+<ellipse cx="60" cy="78" rx="5" ry="3.6" fill="#3a2b25"/><circle cx="58.5" cy="77" r="1.2" fill="#fff" opacity=".7"/>
+<path d="M55 84q5 4 10 0" stroke="#3a2b25" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="40" cy="80" r="4.5" fill="#eaa38f" opacity=".55"/><circle cx="80" cy="80" r="4.5" fill="#eaa38f" opacity=".55"/>
+${mood.startsWith("joy")?`<path d="M96 22l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#f3cf7c"/>`:`<g transform="rotate(-35 88 92)"><rect x="70" y="89" width="30" height="7" rx="2" fill="#efd98f"/><path d="M100 89l7 3.5-7 3.5z" fill="#e8c9a0"/><path d="M105 91.5l2 1-2 1z" fill="#3a2b25"/><rect x="66" y="89" width="5" height="7" rx="1.5" fill="#d99a8e"/></g>`}
+<path d="M44 106c0-4 3-6 7-6s7 2 7 6zM62 106c0-4 3-6 7-6s7 2 7 6z" fill="#8a7262"/>
+</svg>`; }
+const COMPAGNONS={plume:["Plume",owl], mila:["Mila",fox], pico:["Pico",hog]};
+function hasMascot(){ return !!COMPAGNONS[comfort.mascotte]; }
+function mascotSvg(joy){
+  const c=COMPAGNONS[comfort.mascotte]; if(!c) return null;
+  const t=document.createElement("template"); t.innerHTML=c[1](joy?"joy":"calm").trim();
+  const sv=t.content.firstChild; sv.setAttribute("aria-hidden","true"); return sv;
+}
+function mascot(msg,joy){
+  const c=COMPAGNONS[comfort.mascotte]; if(!c) return null;
+  return el("div",{class:"mascot"}, mascotSvg(joy), el("div",{class:"bubble"}, el("span",{class:"meta",text:c[0]+" : "}), msg));
 }
 function mascotMsg(st){
   if(st.fin) return "Bravo ! Tu as fini le cours. Une nouvelle fleur pousse dans ton jardin.";
@@ -640,10 +697,9 @@ function renderHome(v){
   }
   // 1. Bonjour et prochain cours
   const nx=nextCourse();
-  const hello=el("div",{class:"hello"}, comfort.mascotte?owlSvg():null, el("div",null,
+  const hello=el("div",{class:"hello"}, mascotSvg(!nx), el("div",null,
     el("h2",{text: prenom?`Bonjour ${prenom} !`:"Bonjour !"}),
     el("p",{class:"note",text: nx?"Voici ton prochain cours.":"Tu as fini tous tes cours. Bravo !"})));
-  if(comfort.mascotte){ const s=hello.querySelector("svg"); s.style.cssText="width:64px;height:64px;flex:none"; }
   v.append(hello);
   if(nx){
     const st=stepOf(nx), total=buildSteps(nx).length;
@@ -850,7 +906,7 @@ function renderCourseContent(v,c,opts){
     const pct=Math.round(((i+1)/steps.length)*100);
     v.append(el("div",{class:"progress"}, el("div",{class:"meta",text:`Étape ${i+1} sur ${steps.length}`}), el("div",{class:"bar",role:"progressbar","aria-valuemin":"1","aria-valuemax":String(steps.length),"aria-valuenow":String(i+1),"aria-label":"Progression"}, el("i",{style:`width:${pct}%`}))));
     if(st.fin) markFinished(c);
-    const mm=mascot(mascotMsg(st)); if(mm) v.append(mm);
+    const mm=mascot(mascotMsg(st), !!st.fin); if(mm) v.append(mm);
     const sp=speakBtn(()=>txt(st.title, st.speech()));
     v.append(el("section",{class:"panel","aria-labelledby":"step-title"},
       el("div",{class:"head-row"}, el("div",null, el("p",{class:"part",text:st.part}), el("h2",{id:"step-title",text:st.title})), sp),
@@ -865,7 +921,7 @@ function renderCourseContent(v,c,opts){
   // Vue complète
   steps.forEach(st=>{
     if(st.fin && isPreview) return;
-    if(st.fin && comfort.mascotte) v.append(mascot("Quand tu as fini, choisis comment c'était. Une fleur poussera dans ton jardin."));
+    if(st.fin && hasMascot()) v.append(mascot("Quand tu as fini, choisis comment c'était. Une fleur poussera dans ton jardin."));
     if(st.part==="Partie 5"){
       const box=el("div",{hidden:true,style:"display:flex;flex-direction:column;gap:12px"}, ...st.body());
       const b=el("button",{class:"btn",type:"button",onclick:()=>{ box.hidden=!box.hidden; b.textContent=box.hidden?"Afficher les corrigés":"Cacher les corrigés"; }},"Afficher les corrigés");

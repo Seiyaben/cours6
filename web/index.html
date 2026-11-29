@@ -131,6 +131,13 @@ textarea.tall{min-height:320px;font-size:.92rem}
 .feel{display:flex;gap:10px;flex-wrap:wrap}
 .feel .choice{flex:1 1 140px;text-align:center;font-weight:700}
 [hidden]{display:none!important}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.thumb{display:flex;flex-direction:column;gap:4px;font-size:.85rem}
+.thumb img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.thumb select{padding:6px;font-size:.85rem}
+.lot-step{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.lot-step:first-child{border-top:0}
+.lot-step .ic{width:1.7em;flex:none;text-align:center;font-weight:700}
 /* accueil, matières, jardin, mascotte */
 .hello{display:flex;align-items:center;gap:14px}
 .hello h2{font-size:1.45rem}
@@ -553,7 +560,7 @@ Règles : exactement ${n} exercices. ${guid} ${inter} Le champ "exemple" (exempl
 
 // ================= État =================
 let downloads=null;
-let db=null, user=null, sample=null, isOwner=false, imagesOk=null;
+let db=null, user=null, sample=null, isOwner=false, imagesOk=null, maxImages=5;
 let courses=[], loaded=false, loadError="";
 let agent={...AGENT_DEFAUT}, agentVersion=null;
 let retours=[];
@@ -873,8 +880,9 @@ function renderAdmin(v){
   if(adminState==="setup"||adminState==="locked") return renderLogin(v);
   v.append(el("div",{class:"row"},
     el("div",{class:"subnav",role:"group","aria-label":"Sections de l'Espace parent"},
-      [["nouveau","Nouveau cours"],["agent","Réglages de l'agent"],["suivi","Cours et retours"]].map(([k,t])=>el("button",{class:"tab",type:"button","aria-pressed":String(adminTab===k),onclick:()=>{adminTab=k;render();}},t))),
+      [["nouveau","Nouveau cours"],["lot","Plusieurs cours"],["agent","Réglages de l'agent"],["suivi","Cours et retours"]].map(([k,t])=>el("button",{class:"tab",type:"button","aria-pressed":String(adminTab===k),onclick:()=>{adminTab=k;render();}},t))),
     el("button",{class:"btn",type:"button",onclick:()=>{ssSet("unlocked",null);adminState="locked";draft=null;render();}},"Verrouiller")));
+  if(adminTab==="lot") return renderLot(v);
   if(adminTab==="agent") return renderAgent(v);
   if(adminTab==="suivi") return renderSuivi(v);
   renderEditor(v);
@@ -1242,6 +1250,160 @@ function renderEditor(v){
   }
 }
 
+
+// ================= Plusieurs cours à partir de photos =================
+// 1. Claude regarde les photos et note la matière et le chapitre de chacune.
+// 2. Le parent vérifie et corrige le regroupement.
+// 3. Les cours sont créés l'un après l'autre et enregistrés.
+let lot={photos:[], urls:[], infos:[], groups:[], phase:"choix", msg:"", err:"", notes:"", stop:false};
+function lotReset(){ lot.urls.forEach(u=>{ try{URL.revokeObjectURL(u);}catch(e){} }); lot={photos:[], urls:[], infos:[], groups:[], phase:"choix", msg:"", err:"", notes:lot.notes||"", stop:false}; }
+function normChap(t){ return S(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim(); }
+function lotEuros(){ return Number(agent.maxEuros)||0.30; }
+async function lotAnalyse(){
+  lot.phase="analyse"; lot.err=""; render();
+  const known=[]; lot.infos=[];
+  try{
+    for(let start=0; start<lot.photos.length; start+=maxImages){
+      const chunk=lot.photos.slice(start,start+maxImages);
+      lot.msg=`Claude regarde les photos ${start+1} à ${start+chunk.length} sur ${lot.photos.length}…`; render();
+      const prompt=`Tu aides un parent à ranger des photos de cahiers et de manuels d'un élève de 6e (collège, France).
+Voici ${chunk.length} photo${chunk.length>1?"s":""}, numérotées de 1 à ${chunk.length} dans l'ordre où elles sont jointes.
+Pour chaque photo, indique :
+- "matiere" : exactement une valeur de cette liste : ${MATIERES.join(", ")}, Autre.
+- "chapitre" : le titre court du chapitre ou du devoir (3 à 8 mots). Les photos d'un même chapitre doivent avoir exactement le même titre.
+- "indice" : en une phrase courte, ce que tu vois qui te permet de le dire.
+${known.length?"Chapitres déjà trouvés sur les photos précédentes (réutilise exactement le même titre si une photo en fait partie) : "+known.map(k=>`${k.matiere} / ${k.chapitre}`).join(" ; ")+".\n":""}Si tu ne peux pas lire la photo, mets "matiere": "Autre" et "chapitre": "À vérifier".
+Réponds uniquement avec ce JSON, sans texte avant ni après : {"photos":[{"n":1,"matiere":"...","chapitre":"...","indice":"..."}]}`;
+      const res=await sample([{role:"user",content:prompt}],{modelTier:"default",cache:false,images:chunk,maxEuros:0.20});
+      let t=S(res.text); const a=t.indexOf("{"), b=t.lastIndexOf("}");
+      const o=JSON.parse(t.slice(a,b+1));
+      chunk.forEach((_,i)=>{
+        const r=A(o.photos).find(x=>Number(x.n)===i+1)||{};
+        const matiere=MATIERES.includes(r.matiere)?r.matiere:(S(r.matiere).trim()&&r.matiere!=="Autre"?S(r.matiere):"Autre");
+        const info={matiere, chapitre:S(r.chapitre).trim()||"À vérifier", indice:S(r.indice)};
+        lot.infos[start+i]=info;
+        if(!known.some(k=>k.matiere===info.matiere&&normChap(k.chapitre)===normChap(info.chapitre))) known.push({matiere:info.matiere,chapitre:info.chapitre});
+      });
+    }
+    // Regroupement : même matière et même chapitre = un cours
+    lot.groups=[];
+    lot.infos.forEach((inf,i)=>{
+      let g=lot.groups.find(x=>x.matiere===inf.matiere&&normChap(x.chapitre)===normChap(inf.chapitre));
+      if(!g){ g={matiere:inf.matiere, chapitre:inf.chapitre, photos:[], etat:"attente"}; lot.groups.push(g); }
+      g.photos.push(i);
+    });
+    lot.phase="revue"; lot.msg="";
+  }catch(e){
+    applyError(e); lot.err=genErr.replace("Clique encore sur Créer le cours.","Clique encore sur Analyser les photos."); genErr="";
+    lot.phase="choix"; lot.msg="";
+  }
+  render();
+}
+async function lotCreate(){
+  lot.phase="creation"; lot.stop=false; render();
+  const todo=lot.groups.filter(g=>g.photos.length&&g.etat!=="ok");
+  for(const g of todo){
+    if(lot.stop) break;
+    g.etat="en_cours"; g.erreur=""; g.chars=0; render();
+    const d={matiere:g.matiere, chapitre:g.chapitre, source:"", notes:lot.notes, images:g.photos.slice(0,maxImages).map(i=>lot.photos[i])};
+    const messages=[{role:"user",content:buildPrompt(d)+(g.photos.length>maxImages?`\n(Seules les ${maxImages} premières photos du chapitre sont jointes.)`:"")}];
+    if(IS_APP) lsSet("brouillon-meta",JSON.stringify({matiere:d.matiere,chapitre:d.chapitre,source:"",notes:d.notes,messages}));
+    try{
+      const res=await sample(messages,{modelTier:"complex",cache:false,images:d.images,maxEuros:lotEuros(),onText:({text})=>{ g.chars=text.length; const n=document.getElementById("lot-live"); if(n) n.textContent=`Claude écrit… (${text.length} caractères)`; }});
+      let c;
+      try{ c=parseCourse(res.text); }
+      catch(e){ if(res.truncated) throw {code:"budget",message:`Le cours a été coupé : il a atteint le plafond de coût (${lotEuros().toFixed(2).replace(".",",")} €). Augmente le plafond ou demande moins d'exercices.`}; throw e; }
+      const cout=typeof res.coutEuros==="number"?res.coutEuros:null;
+      g.coursId=(await db.collection("cours").add({...c, matiere:g.matiere, chapitre:g.chapitre, source:"", notes:lot.notes, coutEuros:cout, createdAt:Date.now(), exemple:false})).id;
+      g.titre=S(c.titre); g.cout=cout; g.etat="ok";
+      if(IS_APP){ lsSet("brouillon-meta",null); try{ Android.clearGeneration(); }catch(_){} }
+    }catch(e){
+      applyError(e); g.erreur=genErr.replace(" Clique encore sur Créer le cours."," Touche Réessayer."); genErr=""; g.etat="erreur";
+    }
+    render();
+  }
+  lot.phase="fini"; render();
+}
+function renderLot(v){
+  if(!imagesOk){ v.append(el("div",{class:"notice",text:"L'envoi de photos à Claude n'est pas disponible ici. Autorise les photos dans les permissions de la page, puis recharge-la."})); return; }
+  const intro=el("section",{class:"panel"}, el("h3",{text:"Créer plusieurs cours à partir de photos"}),
+    el("ol",null, el("li",{text:"Choisis toutes les photos (cahier, manuel, fiches), même de matières différentes."}),
+      el("li",{text:"Claude reconnaît la matière et le chapitre de chaque photo et les range par cours."}),
+      el("li",{text:"Tu vérifies et tu corriges si besoin, puis les cours sont créés l'un après l'autre."})),
+    el("p",{class:"note",text: IS_APP ? "Garde l'application ouverte pendant la création. Si tu la quittes, le cours en cours se termine, et les suivants reprennent quand tu reviens." : "Garde cette page ouverte pendant la création : environ 1 à 3 minutes par cours."}));
+  v.append(intro);
+  if(lot.phase==="choix"||lot.phase==="analyse"){
+    const files=el("input",{type:"file",id:"l-img",multiple:true,accept:"image/*"});
+    const notes=el("textarea",{id:"l-notes",style:"min-height:70px",placeholder:"Facultatif, pour tous les cours. Exemple : il a besoin de plus d'exemples."}); notes.value=lot.notes;
+    notes.addEventListener("input",()=>{ lot.notes=notes.value; });
+    files.addEventListener("change",()=>{ lot.urls.forEach(u=>{ try{URL.revokeObjectURL(u);}catch(e){} }); lot.photos=[...(files.files||[])].slice(0,40); lot.urls=lot.photos.map(f=>URL.createObjectURL(f)); lot.err=""; render(); });
+    const busy=lot.phase==="analyse";
+    v.append(el("section",{class:"panel"},
+      el("label",{class:"f",for:"l-img"},"Photos (40 au maximum)",files),
+      lot.photos.length?el("p",{class:"meta",text:`${lot.photos.length} photo${lot.photos.length>1?"s":""} choisie${lot.photos.length>1?"s":""}.`}):null,
+      lot.photos.length?el("div",{class:"thumbs"}, lot.urls.map((u,i)=>el("div",{class:"thumb"}, el("img",{src:u,alt:"Photo "+(i+1)}), el("span",{class:"meta",text:"Photo "+(i+1)})))):null,
+      el("label",{class:"f",for:"l-notes"},"Remarques sur ce qui marche pour ton enfant",notes),
+      el("div",{class:"row"}, el("button",{class:"btn primary",type:"button",disabled:busy||!lot.photos.length,onclick:()=>lotAnalyse()},"1. Analyser les photos"), el("span",{class:"meta",role:"status",text:lot.msg})),
+      lot.err?el("div",{class:"err",text:lot.err}):null));
+    return;
+  }
+  // Revue, création et fin
+  const editable=lot.phase==="revue";
+  const used=lot.groups.filter(g=>g.photos.length);
+  const box=el("section",{class:"panel"}, el("h3",{text: editable?"2. Vérifie le regroupement":"3. Création des cours"}));
+  if(editable) box.append(el("p",{class:"note",text:"Un cadre = un cours. Corrige la matière ou le chapitre si besoin. Sous chaque photo, tu peux la déplacer vers un autre cours ou ne pas l'utiliser."}));
+  lot.groups.forEach((g,gi)=>{
+    if(!editable&&!g.photos.length) return;
+    const card=el("div",{class:"panel",style:"padding:14px;gap:10px"});
+    if(editable){
+      const sel=el("select",{"aria-label":"Matière du cours "+(gi+1)}, [...MATIERES,"Autre"].map(m=>el("option",{value:m,text:m})));
+      sel.value=MATIERES.includes(g.matiere)?g.matiere:"Autre"; sel.addEventListener("change",()=>{ g.matiere=sel.value; });
+      const ch=el("input",{type:"text","aria-label":"Chapitre du cours "+(gi+1)}); ch.value=g.chapitre; ch.addEventListener("input",()=>{ g.chapitre=ch.value; });
+      card.append(el("div",{class:"row",style:"flex-wrap:nowrap"}, matIcon(g.matiere), el("strong",{text:"Cours "+(gi+1)+(g.photos.length?"":" (vide, il sera ignoré)")})),
+        el("div",{class:"grid2"}, el("label",{class:"f"},"Matière",sel), el("label",{class:"f"},"Chapitre",ch)));
+      if(g.photos.length>maxImages) card.append(el("p",{class:"notice",text:`Ce cours a ${g.photos.length} photos : seules les ${maxImages} premières seront envoyées à Claude.`}));
+      card.append(el("div",{class:"thumbs"}, g.photos.map(pi=>{
+        const mv=el("select",{"aria-label":"Déplacer la photo "+(pi+1)}, lot.groups.map((_,k)=>el("option",{value:k,text:"Cours "+(k+1)})), el("option",{value:"-1",text:"Ne pas utiliser"}));
+        mv.value=String(gi);
+        mv.addEventListener("change",()=>{ g.photos=g.photos.filter(x=>x!==pi); const k=+mv.value; if(k>=0){ lot.groups[k].photos.push(pi); lot.groups[k].photos.sort((a,b)=>a-b); } render(); });
+        const inf=lot.infos[pi]||{};
+        return el("div",{class:"thumb"}, el("img",{src:lot.urls[pi],alt:"Photo "+(pi+1)}), el("span",{class:"meta",text:"Photo "+(pi+1)+(inf.indice?" : "+inf.indice:"")}), mv);
+      })));
+    }else{
+      const ic={attente:"○",en_cours:"✱",ok:"✓",erreur:"!"}[g.etat]||"○";
+      card.append(el("div",{class:"lot-step"}, el("span",{class:"ic",text:ic}), el("div",{style:"display:flex;flex-direction:column;gap:4px;flex:1;min-width:0"},
+        el("strong",{text:(g.titre||g.chapitre)+" · "+g.matiere}),
+        g.etat==="attente"?el("span",{class:"meta",text:"En attente"}):null,
+        g.etat==="en_cours"?el("span",{class:"meta",id:"lot-live",role:"status",text:g.chars?`Claude écrit… (${g.chars} caractères)`:"Claude prépare le cours…"}):null,
+        g.etat==="ok"?el("div",{class:"row"}, el("a",{class:"btn",href:"#cours-"+g.coursId},"Voir le cours"), g.cout!=null?el("span",{class:"meta",text:"Coût : environ "+g.cout.toFixed(2).replace(".",",")+" €"}):null):null,
+        g.etat==="erreur"?el("div",{class:"err",text:g.erreur}):null)));
+    }
+    box.append(card);
+  });
+  if(editable){
+    const n=used.length;
+    box.append(el("div",null, el("button",{class:"btn",type:"button",onclick:()=>{ lot.groups.push({matiere:"Autre",chapitre:"Nouveau cours",photos:[],etat:"attente"}); render(); }},"Ajouter un cours vide")));
+    box.append(el("p",{class:"ok",text: IS_APP
+      ? `${n} cours à créer. Coût estimé : environ ${(n*0.15).toFixed(2).replace(".",",")} à ${(n*0.25).toFixed(2).replace(".",",")} €. Au maximum ${(n*lotEuros()).toFixed(2).replace(".",",")} € (plafond de ${lotEuros().toFixed(2).replace(".",",")} € par cours).`
+      : `${n} cours à créer. Ils passent par ton abonnement Claude : pas de coût en plus.`}));
+    box.append(el("div",{class:"row"},
+      el("button",{class:"btn primary big",type:"button",disabled:!n,onclick:()=>{ if(lot.groups.some(g=>g.photos.length&&!S(g.chapitre).trim())){ alertLot("Donne un chapitre à chaque cours."); return; } lotCreate(); }},`3. Créer les ${n} cours`),
+      el("button",{class:"btn",type:"button",onclick:()=>{ lotReset(); render(); }},"Recommencer"),
+      el("span",{class:"meta",id:"lot-msg",role:"status"})));
+  }else if(lot.phase==="creation"){
+    box.append(el("div",{class:"row"}, el("button",{class:"btn",type:"button",disabled:lot.stop,onclick:()=>{ lot.stop=true; render(); }}, lot.stop?"Arrêt après ce cours…":"Arrêter après ce cours")));
+  }else{
+    const ok=used.filter(g=>g.etat==="ok").length, bad=used.filter(g=>g.etat==="erreur"||g.etat==="attente").length;
+    const total=used.reduce((t,g)=>t+(g.cout||0),0);
+    box.append(el("p",{class:ok&&!bad?"ok":"retry",text:`${ok} cours créé${ok>1?"s":""} et enregistré${ok>1?"s":""}.`+(bad?` ${bad} n'${bad>1?"ont":"a"} pas été créé${bad>1?"s":""}.`:"")+(total?` Coût total : environ ${total.toFixed(2).replace(".",",")} €.`:"")}));
+    box.append(el("div",{class:"row"},
+      bad?el("button",{class:"btn primary",type:"button",onclick:()=>{ used.forEach(g=>{ if(g.etat!=="ok") g.etat="attente"; }); lotCreate(); }},"Réessayer ceux qui manquent"):null,
+      el("button",{class:"btn",type:"button",onclick:()=>{ lotReset(); render(); }},"Créer d'autres cours")));
+  }
+  v.append(box);
+}
+function alertLot(t){ const m=document.getElementById("lot-msg"); if(m) m.textContent=t; }
+
 $("#btn-admin").addEventListener("click",()=>{ go(route==="admin"?"accueil":"parent"); });
 
 // ================= Reprise d'une génération (application) =================
@@ -1279,7 +1441,7 @@ const timer=setTimeout(()=>{ if(!loaded){ loadError="Les cours ne se chargent pa
   if(!webSpeech()){ tts=await w.use("tts").catch(()=>null); }
   downloads=await w.use("downloads").catch(()=>null);
   isOwner=(await (user&&user.isOwner?user.isOwner().catch(()=>false):false))??false;
-  if(sample&&sample.limits){ const l=await sample.limits().catch(()=>null); imagesOk=!!(l&&l.images); } else imagesOk=false;
+  if(sample&&sample.limits){ const l=await sample.limits().catch(()=>null); imagesOk=!!(l&&l.images); if(l&&l.images&&l.images.maxCount) maxImages=l.images.maxCount; } else imagesOk=false;
   if(!db){ clearTimeout(timer); loadError="Les cours ne sont pas accessibles ici. Connecte-toi à claude.ai pour les lire."; }
   await computeAdminState();
   if(IS_APP) restoreGeneration();

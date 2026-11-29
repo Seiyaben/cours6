@@ -61,14 +61,14 @@
     opts = opts||{};
     const messages = typeof input==="string" ? [{role:"user",content:input}] : input;
     const imgs = [];
-    for(const b of Array.from(opts.images||[]).slice(0,5)) imgs.push(await toJpeg(b));
+    for(const b of Array.from(opts.images||[]).slice(0,8)) imgs.push(await toJpeg(b));
     const c = call((id)=>B.sample(id, JSON.stringify({messages, images:imgs, maxEuros: opts.maxEuros||0.30})));
     if(opts.onText) pending[c.id].onProgress=(n)=>{ try{ opts.onText({text:{length:n}, delta:""}); }catch(e){} };
     const r = await c.promise;
     return { text:r.text, truncated:!!r.truncated, coutEuros:r.coutEuros, modelTierApplied:"complex" };
   }
   sample.json = async(input, opts)=>JSON.parse((await sample(input, opts)).text);
-  sample.limits = async()=>({ maxPromptBytes: 900000, images:{ maxCount:5, maxInputBytes:20000000, mediaTypes:["image/jpeg","image/png","image/webp","image/heic"] } });
+  sample.limits = async()=>({ maxPromptBytes: 900000, images:{ maxCount:8, maxInputBytes:20000000, mediaTypes:["image/jpeg","image/png","image/webp","image/heic"] } });
 
   // ---------- Voix ----------
   const tts = {

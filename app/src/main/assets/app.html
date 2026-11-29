@@ -571,7 +571,7 @@ function gardenPanel(){
 // ================= Constantes de l'agent =================
 const MATIERES=["Français","Mathématiques","Histoire-Géographie","Enseignement moral et civique","Sciences et technologie","Anglais","Autre langue vivante","Arts plastiques","Éducation musicale","EPS"];
 const PRINCIPES_ORIGINE=`Tu es un assistant pédagogique spécialisé dans l'adaptation de cours et de devoirs pour un élève de 6e présentant un trouble du spectre de l'autisme (TSA) et un TDAH.
-Tu t'adresses à un parent. Réponds en français.
+Tu t'adresses à un enfant de 12 ans autiste et TDAH, adapte le langage pour simplifier. Réponds en français.
 
 Principes d'adaptation :
 - Phrases courtes, une idée par phrase. Définis les mots de vocabulaire difficiles.
@@ -593,6 +593,9 @@ Ton : bienveillant, encourageant, jamais infantilisant.
 Si tu n'es pas certain d'un point du programme de 6e, dis-le clairement.
 Tu n'es pas un professionnel de santé ni un substitut à l'enseignant, à l'AESH ou aux soignants : oriente vers eux pour toute question de suivi ou d'accompagnement.
 Termine en proposant d'ajuster selon ce qui a fonctionné ou non pour l'enfant.`;
+// Ancienne phrase d'ouverture, remplacée dans les consignes déjà enregistrées (demande du parent, 29/11/2026).
+const PHRASE_ANCIENNE="Tu t\'adresses à un parent. Réponds en français.", PHRASE_NOUVELLE="Tu t\'adresses à un enfant de 12 ans autiste et TDAH, adapte le langage pour simplifier. Réponds en français.";
+function majPrincipes(t){ return S(t).replace(PHRASE_ANCIENNE,PHRASE_NOUVELLE); }
 const AGENT_DEFAUT={ principes:PRINCIPES_ORIGINE, consignesPlus:"", dessins:true, interactifs:true, nbExercices:4, pauseMin:5, guidage:"progressif", sections:[], maxEuros:0.30 };
 const PALETTE="var(--sky) ciel, var(--sea) et var(--sea-deep) eau, var(--land) herbe, var(--mountain) montagne, var(--soil) terre, var(--plant) plantes, var(--sun) soleil, var(--cloud) et var(--cloud-shade) nuages, var(--rain) pluie, var(--vapor) vapeur, var(--snow) neige, var(--ice) glace, var(--wood) bois, var(--stone) pierre, var(--skin) peau, var(--red), var(--yellow), var(--purple), var(--fg) texte, var(--muted) texte secondaire, var(--surface) fond clair";
 
@@ -1007,7 +1010,7 @@ async function loadAdminData(){
 let agentDirty=false;
 function renderAgent(v){
   const f=el("form",{class:"panel"});
-  const pr=el("textarea",{id:"a-principes",class:"tall"}); pr.value=agent.principes||PRINCIPES_ORIGINE;
+  const pr=el("textarea",{id:"a-principes",class:"tall"}); pr.value=majPrincipes(agent.principes)||PRINCIPES_ORIGINE;
   const plus=el("textarea",{id:"a-plus",placeholder:"Exemple : utilise des exemples avec le football. Évite les questions à piège. Écris les nombres en chiffres."}); plus.value=agent.consignesPlus||"";
   const cbD=el("input",{type:"checkbox",id:"a-dessins"}); cbD.checked=!!agent.dessins;
   const cbI=el("input",{type:"checkbox",id:"a-inter"}); cbI.checked=!!agent.interactifs;
@@ -1134,7 +1137,7 @@ function exportAgent(msg){
 async function importAgent(o,msg){
   const a=o&&o.agent;
   if(!a||typeof a!=="object"||!S(a.principes).trim()){ msg.textContent="Ce fichier ne contient pas de réglages d'agent valides."; return; }
-  const data={principes:S(a.principes), consignesPlus:S(a.consignesPlus), dessins:a.dessins!==false, interactifs:a.interactifs!==false,
+  const data={principes:majPrincipes(a.principes), consignesPlus:S(a.consignesPlus), dessins:a.dessins!==false, interactifs:a.interactifs!==false,
     nbExercices:Math.min(8,Math.max(1,parseInt(a.nbExercices,10)||AGENT_DEFAUT.nbExercices)), pauseMin:parseInt(a.pauseMin,10)||AGENT_DEFAUT.pauseMin,
     guidage:S(a.guidage)||AGENT_DEFAUT.guidage, sections:A(a.sections).filter(x=>x&&S(x.nom).trim()).map(x=>({nom:S(x.nom),consigne:S(x.consigne)})),
     maxEuros:agent.maxEuros||AGENT_DEFAUT.maxEuros, updatedAt:Date.now()};  // le plafond de coût reste celui de cet appareil
@@ -1210,7 +1213,7 @@ function renderSuivi(v){
 
 // ---------- Création d'un cours ----------
 function buildPrompt(d){
-  return `${S(agent.principes)||PRINCIPES_ORIGINE}
+  return `${majPrincipes(agent.principes)||PRINCIPES_ORIGINE}
 ${S(agent.consignesPlus).trim()?"\nConsignes en plus du parent :\n"+agent.consignesPlus+"\n":""}
 ${formatSpec(agent)}
 

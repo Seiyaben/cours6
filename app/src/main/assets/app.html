@@ -1,0 +1,1087 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script>/* Pont entre l'interface web et Android : remplace window.claude (claude.ai) par l'application. */
+(function(){
+  "use strict";
+  window.__app = true;
+  const B = window.Android;
+  const pending = {};
+  let seq = 0;
+  window.__bridge = {
+    done(id, ok, json){ const p=pending[id]; if(!p) return; delete pending[id]; let v; try{ v=JSON.parse(json); }catch(e){ v=json; } ok?p.resolve(v):p.reject(v); },
+    progress(id, n){ const p=pending[id]; if(p&&p.onProgress) p.onProgress(n); },
+    changed(){ emit(); }
+  };
+  function call(fn){ const id="r"+(++seq); return {id, promise:new Promise((resolve,reject)=>{ pending[id]={resolve,reject}; try{ fn(id); }catch(e){ delete pending[id]; reject({code:"error",message:String(e)}); } })}; }
+
+  // ---------- Base de données locale ----------
+  const subs = new Set(); // {kind:"col"|"doc", path, next}
+  const parse = (s)=>{ try{ return JSON.parse(s); }catch(e){ return null; } };
+  const docSnap = (id, data)=>({ id, exists: data!=null, data: ()=> data==null?undefined:data, metadata:{fromCache:false,hasPendingWrites:false} });
+  function colSnap(path){
+    const rows = parse(B.dbList(path)) || [];
+    const docs = rows.map(r=>docSnap(r.id, r.data));
+    return { docs, size: docs.length, empty: !docs.length, docChanges:()=>[], metadata:{fromCache:false,hasPendingWrites:false} };
+  }
+  function emit(){ setTimeout(()=>{ subs.forEach(s=>{ try{ s.next(s.kind==="col"?colSnap(s.path):docSnap(s.path.split("/").pop(), parse(B.dbGet(s.path)))); }catch(e){} }); },0); }
+  function docRef(path){
+    return {
+      id: path.split("/").pop(), path,
+      get: async()=>docSnap(path.split("/").pop(), parse(B.dbGet(path))),
+      set: async(data)=>{ B.dbSet(path, JSON.stringify(data)); emit(); },
+      update: async(data)=>{ const cur=parse(B.dbGet(path)); if(cur==null) throw {code:"not_found",message:"Document absent"}; B.dbSet(path, JSON.stringify({...cur,...data})); emit(); },
+      delete: async()=>{ B.dbDelete(path); emit(); },
+      onSnapshot(next, error){ const s={kind:"doc",path,next}; subs.add(s); setTimeout(()=>{ try{ next(docSnap(path.split("/").pop(), parse(B.dbGet(path)))); }catch(e){ error&&error({code:"unavailable",message:String(e)}); } },0); return ()=>subs.delete(s); },
+      collection: (sub)=>colRef(path+"/"+sub)
+    };
+  }
+  function colRef(path){
+    return {
+      path,
+      doc: (id)=>docRef(path+"/"+(id||Math.random().toString(36).slice(2,12))),
+      add: async(data)=>{ const id=B.dbAdd(path, JSON.stringify(data)); emit(); return docRef(path+"/"+id); },
+      get: async()=>colSnap(path),
+      onSnapshot(next, error){ const s={kind:"col",path,next}; subs.add(s); setTimeout(()=>{ try{ next(colSnap(path)); }catch(e){ error&&error({code:"unavailable",message:String(e)}); } },0); return ()=>subs.delete(s); },
+      where(){ return this; }, orderBy(){ return this; }, limit(){ return this; }
+    };
+  }
+  const db = { doc: docRef, collection: colRef };
+
+  // ---------- Claude ----------
+  async function toJpeg(blob){
+    const bmp = await createImageBitmap(blob);
+    const max = 1600, k = Math.min(1, max/Math.max(bmp.width,bmp.height));
+    const c = document.createElement("canvas"); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+    c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    const url = c.toDataURL("image/jpeg",0.85);
+    return { mediaType:"image/jpeg", data:url.slice(url.indexOf(",")+1) };
+  }
+  async function sample(input, opts){
+    opts = opts||{};
+    const messages = typeof input==="string" ? [{role:"user",content:input}] : input;
+    const imgs = [];
+    for(const b of Array.from(opts.images||[]).slice(0,5)) imgs.push(await toJpeg(b));
+    const c = call((id)=>B.sample(id, JSON.stringify({messages, images:imgs})));
+    if(opts.onText) pending[c.id].onProgress=(n)=>{ try{ opts.onText({text:{length:n}, delta:""}); }catch(e){} };
+    const r = await c.promise;
+    return { text:r.text, truncated:!!r.truncated, modelTierApplied:"complex" };
+  }
+  sample.json = async(input, opts)=>JSON.parse((await sample(input, opts)).text);
+  sample.limits = async()=>({ maxPromptBytes: 900000, images:{ maxCount:5, maxInputBytes:20000000, mediaTypes:["image/jpeg","image/png","image/webp","image/heic"] } });
+
+  // ---------- Voix ----------
+  const tts = {
+    speak(text, o){ const c=call((id)=>B.ttsSpeak(id, String(Array.isArray(text)?text.map(l=>l.text).join(". "):text), (o&&o.rate)||0.9)); return c.promise; },
+    stop(){ B.ttsStop(); },
+    onState(){ return ()=>{}; }
+  };
+
+  const user = { isOwner: async()=>true, canEdit: async()=>true, can: async()=>true, id: async()=>"appareil", me: async()=>({id:"appareil",name:"",email:null}) };
+
+  window.__appSync = {
+    status: ()=>parse(B.syncStatus()) || {},
+    configure: (cfg)=>call((id)=>B.syncConfigure(id, JSON.stringify(cfg))).promise,
+    now: ()=>call((id)=>B.syncNow(id)).promise
+  };
+  const caps = { db, user, sample, tts };
+  window.claude = { use: async(name)=> (B && caps[name]) || null };
+})();
+</script><title>Mes cours de 6e</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Lexend:wght@500;600&display=swap">
+<style>
+/* Layout : une colonne calme. Le cours se lit une étape à la fois, avec une barre de progression. */
+:root{
+  --bg:#f4f7f9; --surface:#ffffff; --fg:#23313b; --muted:#56666f; --line:#d6e0e6;
+  --accent:#3d7fa6; --accent-soft:#e2eef5; --accent-fg:#ffffff;
+  --good:#3f7d5a; --good-soft:#e4f1e8; --warn:#7a5a14; --warn-soft:#fbf3e2; --pause:#eef3e8; --danger:#9b3b32; --danger-soft:#f8e7e4;
+  /* couleurs des dessins */
+  --sky:#ddeef7; --sea:#8cc3de; --sea-deep:#6aa9c9; --land:#bbd4a6; --mountain:#a6bd93; --soil:#d4c2a6; --plant:#8fb47a;
+  --sun:#f3cf7c; --cloud:#ffffff; --cloud-shade:#dce5ec; --rain:#4f92ba; --vapor:#6e9dba; --snow:#ffffff; --ice:#d7eef8;
+  --wood:#b89574; --stone:#b9b4ab; --skin:#efcfb2; --red:#d99a8e; --yellow:#efd98f; --purple:#b9a6cf;
+  --card:var(--surface);
+  --font-body:"Andika","Comic Neue","Verdana",system-ui,sans-serif;
+  --font-head:"Lexend","Trebuchet MS",system-ui,sans-serif;
+  --r:12px; --base:18px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#172027; --surface:#1f2a32; --fg:#e3eaef; --muted:#a5b3bc; --line:#33424d;
+  --accent:#7db6d6; --accent-soft:#24394a; --accent-fg:#10202a;
+  --good:#8cc9a4; --good-soft:#20352a; --warn:#e2c37a; --warn-soft:#2d2716; --pause:#24301f; --danger:#f0a198; --danger-soft:#3a2321;
+  --sky:#253744; --sea:#3e6e88; --sea-deep:#335c73; --land:#4c6543; --mountain:#5a714f; --soil:#6c5d49; --plant:#5f7f4f;
+  --sun:#d9b45e; --cloud:#cbd5dc; --cloud-shade:#9dacb6; --rain:#8ec0dd; --vapor:#9bbbd0; --snow:#e8eef2; --ice:#3a5868;
+  --wood:#7d6450; --stone:#6f6b65; --skin:#a88a72; --red:#a8665c; --yellow:#a8974f; --purple:#7d6c94; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#172027; --surface:#1f2a32; --fg:#e3eaef; --muted:#a5b3bc; --line:#33424d;
+  --accent:#7db6d6; --accent-soft:#24394a; --accent-fg:#10202a;
+  --good:#8cc9a4; --good-soft:#20352a; --warn:#e2c37a; --warn-soft:#2d2716; --pause:#24301f; --danger:#f0a198; --danger-soft:#3a2321;
+  --sky:#253744; --sea:#3e6e88; --sea-deep:#335c73; --land:#4c6543; --mountain:#5a714f; --soil:#6c5d49; --plant:#5f7f4f;
+  --sun:#d9b45e; --cloud:#cbd5dc; --cloud-shade:#9dacb6; --rain:#8ec0dd; --vapor:#9bbbd0; --snow:#e8eef2; --ice:#3a5868;
+  --wood:#7d6450; --stone:#6f6b65; --skin:#a88a72; --red:#a8665c; --yellow:#a8974f; --purple:#7d6c94; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:var(--base);line-height:1.6}
+body.t-grand{--base:20px} body.t-tresgrand{--base:23px}
+body.calme .drawing svg,body.calme .mini svg{filter:saturate(.55)}
+body.calme{--accent:#6b8796; --accent-soft:#e8edf0; --good:#5b7a68; --good-soft:#eaefec; --warn-soft:#f3f0e8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body.calme{--accent:#93abb8; --accent-soft:#26323a; --good:#9db6a6; --good-soft:#243029; --warn-soft:#2a2822}}
+:root[data-theme="dark"] body.calme{--accent:#93abb8; --accent-soft:#26323a; --good:#9db6a6; --good-soft:#243029; --warn-soft:#2a2822}
+.wrap{max-width:780px;margin:0 auto;padding-block:20px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--font-head);font-weight:600;line-height:1.25;text-wrap:balance;margin:0}
+h1{font-size:1.55rem} h2{font-size:1.3rem} h3{font-size:1.08rem}
+p{margin:0}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.btn{font:inherit;font-size:.95rem;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 16px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+.btn.big{font-size:1.05rem;padding:10px 22px;min-height:52px}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.icon{padding:8px;min-width:44px;justify-content:center}
+.btn svg{width:22px;height:22px;flex:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{font:inherit;font-size:.95rem;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;min-height:42px}
+.tab[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+.tab .n{opacity:.75;font-variant-numeric:tabular-nums;margin-left:4px}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);text-decoration:none;color:inherit;flex-wrap:wrap}
+a.item:hover{border-color:var(--accent)}
+.meta{color:var(--muted);font-size:.9rem}
+.badge{font-size:.76rem;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--fg);white-space:nowrap}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.part{font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.head-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+ul,ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
+ul ul{margin-top:4px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:var(--font-head);font-weight:500}
+dl.vocab{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+dl.vocab dt{font-weight:700} dl.vocab dd{margin:0}
+@media (max-width:520px){dl.vocab{grid-template-columns:1fr} dl.vocab dd{margin-bottom:6px}}
+.drawing{border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--sky)}
+.drawing svg{display:block;width:100%;height:auto}
+.mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.mini{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.mini svg{display:block;width:100%;height:auto;border-radius:8px}
+.num{display:inline-grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--accent);color:var(--accent-fg);font-size:.85em;font-family:var(--font-head);margin-right:6px;flex:none}
+.solved{background:var(--accent-soft);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.notice{background:var(--warn-soft);border-radius:10px;padding:12px 14px}
+.pause-box{background:var(--pause);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.ok{background:var(--good-soft);border-radius:10px;padding:10px 14px;font-weight:700}
+.retry{background:var(--warn-soft);border-radius:10px;padding:10px 14px}
+.err{background:var(--danger-soft);border-radius:10px;padding:12px 14px}
+.note{color:var(--muted);font-size:.92rem}
+.check{display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:700}
+.check input{width:24px;height:24px;accent-color:var(--accent);flex:none}
+/* barre de progression */
+.progress{display:flex;flex-direction:column;gap:6px}
+.bar{height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar > i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+/* minuteur */
+.timer{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.timer svg{width:76px;height:76px;flex:none}
+.timer .ring-bg{fill:none;stroke:var(--line);stroke-width:8}
+.timer .ring{fill:var(--accent);opacity:.55}
+.timer .t{font-family:var(--font-head);font-size:1.2rem;font-variant-numeric:tabular-nums}
+/* exercices interactifs */
+.choices{display:flex;flex-direction:column;gap:8px}
+.choice{font:inherit;text-align:left;padding:10px 14px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;min-height:48px}
+.choice:hover{border-color:var(--accent)}
+.choice.sel{border-color:var(--accent);background:var(--accent-soft)}
+.choice.done{border-color:var(--good);background:var(--good-soft);cursor:default}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.match .col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pairtag{font-family:var(--font-head);font-size:.8rem;color:var(--good);margin-left:6px}
+.answer{min-height:52px;border:2px dashed var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.answer .choice{cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label.f{display:flex;flex-direction:column;gap:6px;font-weight:700}
+input[type=text],input[type=password],select,textarea{font:inherit;font-weight:400;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+textarea{min-height:140px;resize:vertical}
+textarea.tall{min-height:320px;font-size:.92rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}.match{gap:6px}.match .choice{padding:8px 10px;font-size:.92rem}}
+.empty{color:var(--muted);padding:24px 18px;border:1px dashed var(--line);border-radius:var(--r);display:flex;flex-direction:column;gap:6px}
+.feel{display:flex;gap:10px;flex-wrap:wrap}
+.feel .choice{flex:1 1 140px;text-align:center;font-weight:700}
+[hidden]{display:none!important}
+.comfort{display:flex;flex-direction:column;gap:12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.subnav{display:flex;gap:8px;flex-wrap:wrap}
+@media (prefers-reduced-motion:no-preference){.bar > i{transition:width .3s}.btn,.tab,.choice{transition:border-color .15s,background-color .15s}}
+</style>
+
+<div class="wrap" id="app">
+  <header class="top">
+    <h1>Mes cours de 6e</h1>
+    <div class="row">
+      <button class="btn" id="btn-comfort" type="button" aria-expanded="false">Confort</button>
+      <button class="btn" id="btn-admin" type="button">Espace parent</button>
+    </div>
+  </header>
+  <section class="panel comfort" id="comfort" hidden></section>
+  <main id="view" class="list"><p class="note">Chargement des cours…</p></main>
+</div>
+
+<script>
+(function(){
+"use strict";
+// ================= Outils =================
+const $=(s)=>document.querySelector(s);
+const SVGNS="http://www.w3.org/2000/svg";
+function el(tag, attrs, ...kids){
+  const n=document.createElement(tag);
+  if(attrs) for(const [k,v] of Object.entries(attrs)){
+    if(v==null||v===false) continue;
+    if(k==="class") n.className=v;
+    else if(k==="text") n.textContent=v;
+    else if(k.startsWith("on")) n.addEventListener(k.slice(2),v);
+    else n.setAttribute(k, v===true?"":String(v));
+  }
+  for(const k of kids.flat()){ if(k==null||k===false) continue; n.append(k instanceof Node?k:document.createTextNode(String(k))); }
+  return n;
+}
+function icon(paths){ const s=document.createElementNS(SVGNS,"svg"); s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("aria-hidden","true"); s.innerHTML=paths; return s; }
+const IC_SPEAK='<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+const IC_STOP='<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>';
+const S=(v)=>v==null?"":String(v);
+const A=(v)=>Array.isArray(v)?v:(v==null||v===""?[]:[v]);
+function lsGet(k){ try{return localStorage.getItem(k);}catch(e){return null;} }
+function lsSet(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v);}catch(e){} }
+function ssGet(k){ try{return sessionStorage.getItem(k);}catch(e){return null;} }
+function ssSet(k,v){ try{ if(v==null) sessionStorage.removeItem(k); else sessionStorage.setItem(k,v);}catch(e){} }
+function shuffle(arr,seed){ const a=arr.slice(); let s=seed||7; for(let i=a.length-1;i>0;i--){ s=(s*9301+49297)%233280; const j=Math.floor(s/233280*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function hashStr(t){ let h=0; for(const c of S(t)) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h)+1; }
+function minutesOf(v){ const m=parseFloat(String(v==null?"":v).replace(",",".")); return isFinite(m)&&m>0?m:0; }
+
+// ================= Nettoyage des dessins SVG =================
+const SVG_TAGS=new Set(["svg","g","path","circle","ellipse","rect","line","polyline","polygon","text","tspan","title","desc","defs","lineargradient","radialgradient","stop","clippath","marker"]);
+const SVG_ATTRS=new Set(["viewbox","width","height","x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","fx","fy","d","points","fill","stroke","stroke-width","stroke-linecap","stroke-linejoin","stroke-dasharray","stroke-dashoffset","opacity","fill-opacity","stroke-opacity","fill-rule","transform","font-size","font-family","font-weight","font-style","text-anchor","dominant-baseline","letter-spacing","id","offset","stop-color","stop-opacity","gradientunits","gradienttransform","clip-path","role","aria-label","aria-hidden","preserveaspectratio","dx","dy","refx","refy","markerwidth","markerheight","markerunits","orient","marker-end","marker-start","marker-mid"]);
+function cleanSvg(src, label){
+  if(!src||typeof src!=="string") return null;
+  let doc;
+  let code=src.trim();
+  if(!/^<svg[^>]*\sxmlns=/.test(code)) code=code.replace(/^<svg/,'<svg xmlns="http://www.w3.org/2000/svg"');
+  try{ doc=new DOMParser().parseFromString(code,"image/svg+xml"); }catch(e){ return null; }
+  const root=doc.documentElement;
+  if(!root||root.nodeName.toLowerCase()!=="svg"||doc.getElementsByTagName("parsererror").length) return null;
+  const walk=(node)=>{
+    for(const ch of [...node.childNodes]){
+      if(ch.nodeType===3) continue;
+      if(ch.nodeType!==1){ ch.remove(); continue; }
+      if(!SVG_TAGS.has(ch.nodeName.toLowerCase())){ ch.remove(); continue; }
+      cleanAttrs(ch); walk(ch);
+    }
+  };
+  const cleanAttrs=(n)=>{
+    for(const at of [...n.attributes]){
+      const name=at.name.toLowerCase(), val=at.value;
+      const bad=!SVG_ATTRS.has(name) || /javascript:|expression\(|@import/i.test(val) || (/url\(/i.test(val) && !/^\s*url\(#[\w-]+\)\s*$/.test(val));
+      if(bad) n.removeAttribute(at.name);
+    }
+  };
+  cleanAttrs(root); walk(root);
+  const out=document.importNode(root,true);
+  out.removeAttribute("width"); out.removeAttribute("height");
+  if(!out.getAttribute("role")) out.setAttribute("role","img");
+  if(label&&!out.getAttribute("aria-label")) out.setAttribute("aria-label",label);
+  return out;
+}
+
+// ================= Réglages de confort (par appareil) =================
+const comfort={ taille: lsGet("c-taille")||"normal", calme: lsGet("c-calme")==="1", sons: lsGet("c-sons")!=="0" };
+function applyComfort(){
+  document.body.classList.toggle("t-grand",comfort.taille==="grand");
+  document.body.classList.toggle("t-tresgrand",comfort.taille==="tresgrand");
+  document.body.classList.toggle("calme",comfort.calme);
+}
+function renderComfort(){
+  const box=$("#comfort"); box.replaceChildren();
+  const seg=(label, key, opts)=>el("div",{class:"row"}, el("strong",{text:label+" :"}), el("div",{class:"seg",role:"group","aria-label":label},
+    opts.map(([v,t])=>el("button",{class:"tab",type:"button","aria-pressed":String(comfort[key]===v),onclick:()=>{comfort[key]=v; lsSet("c-"+key, v===true?"1":v===false?"0":v); applyComfort(); renderComfort();}},t))));
+  box.append(el("h2",{text:"Réglages de confort"}),
+    el("p",{class:"note",text:"Ces réglages restent sur cet appareil."}),
+    seg("Taille du texte","taille",[["normal","Normale"],["grand","Grande"],["tresgrand","Très grande"]]),
+    seg("Couleurs","calme",[[false,"Douces"],[true,"Encore plus douces"]]),
+    seg("Sons","sons",[[true,"Activés"],[false,"Coupés"]]));
+}
+$("#btn-comfort").addEventListener("click",()=>{ const b=$("#comfort"); b.hidden=!b.hidden; $("#btn-comfort").setAttribute("aria-expanded",String(!b.hidden)); if(!b.hidden) renderComfort(); });
+applyComfort();
+
+let audioCtx=null;
+function softBeep(){
+  if(!comfort.sons) return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type="sine"; o.frequency.value=523; g.gain.value=0.0001;
+    o.connect(g); g.connect(audioCtx.destination);
+    const t=audioCtx.currentTime; g.gain.exponentialRampToValueAtTime(0.15,t+0.05); g.gain.exponentialRampToValueAtTime(0.0001,t+1.2);
+    o.start(t); o.stop(t+1.3);
+  }catch(e){}
+}
+
+// ================= Lecture à voix haute =================
+let tts=null; // capacité Claude (secours)
+let speakingBtn=null;
+function stopSpeak(){
+  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+  try{ if(tts) tts.stop(); }catch(e){}
+  if(speakingBtn){ speakingBtn.replaceChildren(icon(IC_SPEAK)); speakingBtn.setAttribute("aria-label","Lire à voix haute"); speakingBtn=null; }
+}
+const IS_APP=!!window.__app;
+const webSpeech=()=>!IS_APP&&!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
+function canSpeak(){ return webSpeech() || !!tts; }
+function speakBtn(getText){
+  const b=el("button",{class:"btn icon",type:"button","aria-label":"Lire à voix haute",title:"Lire à voix haute"}, icon(IC_SPEAK));
+  b.addEventListener("click",()=>{
+    if(speakingBtn===b){ stopSpeak(); return; }
+    stopSpeak();
+    const text=getText().slice(0,1900);
+    const done=()=>{ if(speakingBtn===b) stopSpeak(); };
+    speakingBtn=b; b.replaceChildren(icon(IC_STOP)); b.setAttribute("aria-label","Arrêter la lecture");
+    if(webSpeech()){
+      const u=new SpeechSynthesisUtterance(text); u.lang="fr-FR"; u.rate=0.9;
+      const v=(speechSynthesis.getVoices()||[]).find(x=>/^fr(-|_)FR/i.test(x.lang))||(speechSynthesis.getVoices()||[]).find(x=>/^fr/i.test(x.lang));
+      if(v) u.voice=v;
+      u.onend=done; u.onerror=done;
+      speechSynthesis.speak(u);
+    }else if(tts){
+      tts.speak(text,{language:"fr",rate:0.9}).then(done,done);
+    }else done();
+  });
+  return canSpeak()?b:null;
+}
+const txt=(...parts)=>parts.flat().filter(Boolean).map(S).join(". ");
+
+// ================= Minuteur visuel =================
+let timers=[];
+function clearTimers(){ timers.forEach(t=>clearInterval(t)); timers=[]; }
+function makeTimer(minutes, label){
+  const total=Math.round(minutes*60); let left=total, run=null;
+  const R=30, C=2*Math.PI*R;
+  const svg=document.createElementNS(SVGNS,"svg"); svg.setAttribute("viewBox","0 0 76 76"); svg.setAttribute("aria-hidden","true");
+  svg.innerHTML=`<circle class="ring-bg" cx="38" cy="38" r="34"/><path class="ring" d=""/>`;
+  const wedge=svg.querySelector(".ring");
+  const t=el("span",{class:"t",role:"timer","aria-live":"off"});
+  const msg=el("p",{class:"note",role:"status"});
+  const start=el("button",{class:"btn",type:"button"},"Démarrer");
+  const reset=el("button",{class:"btn",type:"button"},"Recommencer");
+  function draw(){
+    const f=total?left/total:0; // part restante
+    const a=f*2*Math.PI;
+    if(f>=0.999) wedge.setAttribute("d",`M38 8 A30 30 0 1 1 37.99 8 Z`);
+    else if(f<=0) wedge.setAttribute("d","");
+    else{ const x=38+R*Math.sin(a), y=38-R*Math.cos(a); wedge.setAttribute("d",`M38 38 L38 8 A30 30 0 ${a>Math.PI?1:0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z`); }
+    const m=Math.floor(left/60), s=left%60; t.textContent=`${m}:${String(s).padStart(2,"0")}`;
+  }
+  function stop(){ if(run){ clearInterval(run); timers=timers.filter(x=>x!==run); run=null; } start.textContent=left>0&&left<total?"Reprendre":"Démarrer"; }
+  start.addEventListener("click",()=>{
+    if(run){ stop(); return; }
+    if(left<=0) left=total;
+    msg.textContent="";
+    run=setInterval(()=>{ left=Math.max(0,left-1); draw(); if(left<=0){ stop(); msg.textContent="Le temps est fini. Tu peux terminer tranquillement."; softBeep(); } },1000);
+    timers.push(run); start.textContent="Pause";
+  });
+  reset.addEventListener("click",()=>{ stop(); left=total; msg.textContent=""; draw(); start.textContent="Démarrer"; });
+  draw();
+  return el("div",{class:"timer","aria-label":label||"Minuteur"}, svg, el("div",{class:"row"}, t, start, reset), msg);
+}
+
+// ================= Constantes de l'agent =================
+const MATIERES=["Français","Mathématiques","Histoire-Géographie","Enseignement moral et civique","Sciences et technologie","Anglais","Autre langue vivante","Arts plastiques","Éducation musicale","EPS"];
+const PRINCIPES_ORIGINE=`Tu es un assistant pédagogique spécialisé dans l'adaptation de cours et de devoirs pour un élève de 6e présentant un trouble du spectre de l'autisme (TSA) et un TDAH.
+Tu t'adresses à un parent. Réponds en français.
+
+Principes d'adaptation :
+- Phrases courtes, une idée par phrase. Définis les mots de vocabulaire difficiles.
+- Consignes explicites et littérales, sans sous-entendu ni expression figurée.
+- Structure prévisible : titres numérotés, étapes courtes, cases à cocher.
+- Découpe les tâches longues en étapes de 3 à 4 maximum, avec un temps estimé.
+- Un seul objectif à la fois. Propose des pauses entre les étapes.
+- Évite les blocs de texte denses, les couleurs criardes et les schémas surchargés.
+- Annonce clairement tout changement de consigne ou d'organisation.
+
+Pour chaque chapitre ou devoir, fournis dans cet ordre :
+1. Résumé en 5 lignes maximum.
+2. Schéma récapitulatif simple et structuré (listes imbriquées ou tableau).
+3. L'essentiel à retenir : 3 à 5 points.
+4. Exercices progressifs, du plus guidé au plus autonome, avec un exemple résolu au début.
+5. Corrigés séparés, à la fin, pour ne pas influencer la réalisation.
+
+Ton : bienveillant, encourageant, jamais infantilisant.
+Si tu n'es pas certain d'un point du programme de 6e, dis-le clairement.
+Tu n'es pas un professionnel de santé ni un substitut à l'enseignant, à l'AESH ou aux soignants : oriente vers eux pour toute question de suivi ou d'accompagnement.
+Termine en proposant d'ajuster selon ce qui a fonctionné ou non pour l'enfant.`;
+const AGENT_DEFAUT={ principes:PRINCIPES_ORIGINE, consignesPlus:"", dessins:true, interactifs:true, nbExercices:4, pauseMin:5, guidage:"progressif", sections:[] };
+const PALETTE="var(--sky) ciel, var(--sea) et var(--sea-deep) eau, var(--land) herbe, var(--mountain) montagne, var(--soil) terre, var(--plant) plantes, var(--sun) soleil, var(--cloud) et var(--cloud-shade) nuages, var(--rain) pluie, var(--vapor) vapeur, var(--snow) neige, var(--ice) glace, var(--wood) bois, var(--stone) pierre, var(--skin) peau, var(--red), var(--yellow), var(--purple), var(--fg) texte, var(--muted) texte secondaire, var(--surface) fond clair";
+
+function formatSpec(ag){
+  const n=Math.min(6,Math.max(2,parseInt(ag.nbExercices,10)||4));
+  const guid = ag.guidage==="tres" ? "Les exercices restent très guidés : chaque exercice a des étapes détaillées et un indice." : ag.guidage==="autonome" ? "Monte vite vers l'autonomie : seul le premier exercice est très guidé." : "Les exercices vont du plus guidé au plus autonome.";
+  const inter = ag.interactifs ? `Utilise des exercices interactifs autocorrigés quand c'est possible : "qcm", "relier", "ranger". Le dernier exercice peut être de type "libre" (réponse écrite sur le cahier).` : `Tous les exercices sont de type "libre".`;
+  const dessin = ag.dessins ? `
+"illustration": un dessin façon schéma illustré, doux et pas surchargé :
+  {"svg": "<svg viewBox='0 0 800 460' ...>grand dessin de la scène avec des numéros 1, 2, 3... dans des petits cercles aux bons endroits et des étiquettes courtes en texte</svg>",
+   "etapes": [ {"titre": "Évaporation", "texte": "1 à 2 phrases courtes", "svg": "<svg viewBox='0 0 240 140' ...>petit dessin de cette étape seule</svg>"} ] }
+  Règles pour les dessins SVG : uniquement les éléments svg, g, path, circle, ellipse, rect, line, polyline, polygon, text, tspan, defs, linearGradient, stop, marker (pour les pointes de flèches, avec marker-end='url(#id)'). Pas de script, pas d'image, pas de lien, pas de <use>, pas de style. Utilise des guillemets simples dans le SVG. Couleurs : utilise seulement ces variables (elles s'adaptent au mode sombre) : ${PALETTE}. Formes simples et arrondies, contours fins (stroke-width 2 à 3), police font-family='Andika, sans-serif', textes de 14 à 18. Grand dessin : 5000 caractères maximum. Petits dessins : 1500 caractères maximum chacun. 3 à 5 étapes. Si le sujet ne se dessine pas bien (grammaire, calcul...), dessine un schéma visuel simple (boîtes arrondies, flèches, petits pictogrammes).`
+  : `"illustration": null,`;
+  const secs=A(ag.sections).filter(s=>S(s.nom).trim());
+  const secSpec = secs.length ? `
+"sections_perso": [ ${secs.map(s=>`{"titre": ${JSON.stringify(S(s.nom))}, "lignes": ["..."]}`).join(", ")} ]  — consignes de ces sections : ${secs.map(s=>`« ${S(s.nom)} » : ${S(s.consigne)}`).join(" ; ")}` : `"sections_perso": [],`;
+  return `FORMAT DE SORTIE OBLIGATOIRE : réponds uniquement avec un objet JSON valide, sans texte avant ni après, sans balises de code. Pas de Markdown dans les valeurs. Structure :
+{
+"titre": "titre court",
+"objectif": "objectif du jour en une phrase",
+"annonce": "changement de consigne ou d'organisation à annoncer, ou chaîne vide",
+"resume": ["5 lignes maximum, une idée par ligne"],
+${dessin}
+"schema": {"type": "tableau", "colonnes": ["..."], "lignes": [["..."]]} OU {"type": "liste", "elements": [{"texte": "...", "sous": ["..."]}]},
+"vocabulaire": [{"mot": "...", "definition": "définition simple et littérale"}],
+"essentiel": ["3 à 5 points"],
+${secSpec}
+"exercices": [
+  {"titre": "Exercice 1 : ...", "type": "qcm" | "relier" | "ranger" | "libre", "niveau": "très guidé" | "guidé" | "autonome", "minutes": 8,
+   "objectif": "un seul objectif", "consigne": "consigne littérale", "changement": "annonce si la façon de répondre change par rapport à l'exercice d'avant, sinon chaîne vide",
+   "exemple": {"enonce": "...", "etapes": ["..."]},
+   pour "qcm" : "questions": [{"question": "...", "choix": ["...", "..."], "bonne": 0}],
+   pour "relier" : "paires": [["élément de gauche", "élément de droite qui va avec"]],
+   pour "ranger" : "elements": ["dans le BON ordre ; l'application mélange elle-même"],
+   pour "libre" : "etapes": ["3 à 4 étapes ou questions"],
+   "pause_minutes": ${parseInt(ag.pauseMin,10)||5}}
+],
+"corriges": [{"exercice": "Exercice 1", "reponses": ["..."]}],
+"incertitudes": ["points du programme de 6e dont tu n'es pas certain"],
+"conseils_parent": ["conseils courts, dont l'orientation vers l'enseignant, l'AESH ou les soignants si utile"],
+"ajustement": "question pour ajuster selon ce qui a fonctionné ou non"
+}
+Règles : exactement ${n} exercices. ${guid} ${inter} Le champ "exemple" (exemple résolu) est rempli seulement pour le premier exercice. Pause après chaque exercice sauf le dernier (pause_minutes 0 pour le dernier). Les réponses n'apparaissent que dans "corriges".`;
+}
+
+// ================= État =================
+let downloads=null;
+let db=null, user=null, sample=null, isOwner=false, imagesOk=null;
+let courses=[], loaded=false, loadError="";
+let agent={...AGENT_DEFAUT}, agentVersion=null;
+let retours=[];
+let currentMatiere=lsGet("matiere")||"Toutes";
+let route="home", routeId="";
+let adminState="locked", adminTab="nouveau";
+let draft=null, genBusy=false, genMsg="", genErr="";
+let confirmDelete="";
+let mode=lsGet("mode")||"etape"; // etape | complet
+let stepIdx={};       // par cours
+let session=null;     // {id, start, active, ms, errors}
+
+// ================= Routage =================
+function readHash(){
+  const h=location.hash.replace(/^#/,"");
+  if(h==="parent"){ route="admin"; routeId=""; }
+  else if(h.startsWith("cours-")){ route="course"; routeId=h.slice(6); }
+  else { route="home"; routeId=""; }
+}
+function go(h){ if(location.hash!=="#"+h) location.hash=h; else { readHash(); render(); } window.scrollTo(0,0); }
+window.addEventListener("hashchange",()=>{ readHash(); render(); window.scrollTo(0,0); });
+
+// ================= Temps passé =================
+function tick(){ if(session&&session.active!=null){ session.ms+=Date.now()-session.active; session.active=Date.now(); } }
+document.addEventListener("visibilitychange",()=>{ if(!session) return; if(document.hidden){ tick(); session.active=null; } else session.active=Date.now(); });
+function ensureSession(id){ if(!session||session.id!==id){ session={id, ms:0, active:document.hidden?null:Date.now(), errors:0, sent:false}; } }
+function minutesSpent(){ tick(); return Math.max(1,Math.round((session?session.ms:0)/60000)); }
+
+// ================= Rendu =================
+function render(){
+  clearTimers(); stopSpeak();
+  const v=$("#view"); v.replaceChildren();
+  $("#btn-admin").textContent = route==="admin" ? "Retour aux cours" : "Espace parent";
+  if(route!=="course") tick();
+  if(route==="admin") return renderAdmin(v);
+  if(route==="course") return renderCourse(v);
+  return renderHome(v);
+}
+function isNew(c){ return c.createdAt && (Date.now()-c.createdAt) < 7*864e5; }
+function exDone(c,i){ return lsGet(`fait:${c.id||"apercu"}:${i}`)==="1"; }
+function setExDone(c,i){ lsSet(`fait:${c.id||"apercu"}:${i}`,"1"); }
+function totalMinutes(c){ return A(c.exercices).reduce((s,e)=>s+minutesOf(e.minutes)+minutesOf(e.pause_minutes),0) + 10; }
+
+function renderHome(v){
+  if(!loaded){ v.append(el("p",{class:"note",text: loadError || "Chargement des cours…"})); return; }
+  const counts={}; courses.forEach(c=>{counts[c.matiere]=(counts[c.matiere]||0)+1;});
+  const mats=Object.keys(counts).sort((a,b)=>{const ia=MATIERES.indexOf(a), ib=MATIERES.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});
+  if(currentMatiere!=="Toutes" && !counts[currentMatiere]) currentMatiere="Toutes";
+  if(!courses.length){
+    v.append(el("div",{class:"empty"}, el("p",{text:"Il n'y a pas encore de cours."}), el("p",{text:"Le parent crée les cours dans l'Espace parent. Ils apparaîtront ici, rangés par matière."})));
+    return;
+  }
+  const tabs=el("div",{class:"tabs",role:"group","aria-label":"Choisir une matière"});
+  ["Toutes",...mats].forEach(m=>tabs.append(el("button",{class:"tab",type:"button","aria-pressed":String(m===currentMatiere),onclick:()=>{currentMatiere=m;lsSet("matiere",m);render();}}, m, el("span",{class:"n",text:"("+(m==="Toutes"?courses.length:counts[m])+")"}))));
+  v.append(tabs);
+  const list=el("div",{class:"list"});
+  courses.filter(c=>currentMatiere==="Toutes"||c.matiere===currentMatiere).forEach(c=>{
+    const ex=A(c.exercices); const n=ex.filter((_,i)=>exDone(c,i)).length;
+    list.append(el("a",{class:"item",href:"#cours-"+c.id},
+      el("div",null, el("h3",{text:S(c.titre)||"Cours sans titre"}),
+        el("div",{class:"meta",text:[c.matiere, `environ ${totalMinutes(c)} min`, ex.length?`${n} exercice${n>1?"s":""} fini${n>1?"s":""} sur ${ex.length}`:null].filter(Boolean).join(" · ")})),
+      el("div",{class:"row"}, c.exemple?el("span",{class:"badge warn",text:"Exemple"}):null, isNew(c)&&!c.exemple?el("span",{class:"badge",text:"Nouveau"}):null)));
+  });
+  v.append(list);
+}
+
+// ---------- Blocs du cours ----------
+function renderSchema(s){
+  if(!s) return null;
+  if(s.type==="tableau"){
+    const t=el("table");
+    if(A(s.colonnes).length) t.append(el("thead",null, el("tr",null, A(s.colonnes).map(c=>el("th",{scope:"col",text:S(c)})))));
+    t.append(el("tbody",null, A(s.lignes).map(r=>el("tr",null, A(r).map(c=>el("td",{text:S(c)}))))));
+    return el("div",{class:"tbl"},t);
+  }
+  return el("ul",null, A(s.elements).map(e=> typeof e==="string" ? el("li",{text:e}) : el("li",null, el("strong",{text:S(e.texte)}), A(e.sous).length?el("ul",null,A(e.sous).map(x=>el("li",{text:S(x)}))):null)));
+}
+function renderIllustration(c){
+  const il=c.illustration; if(!il) return [];
+  const out=[];
+  const big=cleanSvg(il.svg, "Dessin : "+S(c.titre));
+  if(big) out.push(el("figure",{style:"margin:0;display:flex;flex-direction:column;gap:6px"}, el("div",{class:"drawing"},big), A(il.etapes).length?el("figcaption",{class:"note",text:"Suis les numéros dans l'ordre."}):null));
+  const steps=A(il.etapes);
+  if(steps.length) out.push(el("div",{class:"mini-grid"}, steps.map((st,i)=>{
+    const sv=cleanSvg(st.svg, S(st.titre));
+    return el("div",{class:"mini"}, sv, el("h3",{style:"display:flex;align-items:center"}, el("span",{class:"num",text:String(i+1)}), S(st.titre)), el("p",{text:S(st.texte)}));
+  })));
+  return out;
+}
+
+function exerciseBody(c, e, i, onSolved){
+  const parts=[];
+  if(S(e.changement).trim()) parts.push(el("div",{class:"notice",role:"note"}, el("strong",{text:"Changement de consigne : "}), S(e.changement)));
+  if(e.objectif) parts.push(el("p",null, el("strong",{text:"Objectif : "}), S(e.objectif)));
+  if(e.consigne) parts.push(el("p",null, el("strong",{text:"Consigne : "}), S(e.consigne)));
+  if(e.exemple&&(e.exemple.enonce||A(e.exemple.etapes).length)) parts.push(el("div",{class:"solved"}, el("strong",{text:"Exemple résolu"}), e.exemple.enonce?el("p",{text:S(e.exemple.enonce)}):null, el("ol",null,A(e.exemple.etapes).map(x=>el("li",{text:S(x)})))));
+  const already=exDone(c,i);
+  const okMsg=el("div",{class:"ok",role:"status",hidden:!already},"Bravo, c'est juste !");
+  const retry=el("div",{class:"retry",role:"status",hidden:true},"Essaie encore.");
+  const solved=()=>{ retry.hidden=true; okMsg.hidden=false; setExDone(c,i); onSolved&&onSolved(); };
+  const wrong=()=>{ okMsg.hidden=true; retry.hidden=false; retry.textContent="Essaie encore."; if(session) session.errors++; };
+  const type=S(e.type)||"libre";
+  const seed=hashStr((c.id||"")+i);
+  if(type==="qcm" && A(e.questions).length){
+    const qs=A(e.questions); let good=0;
+    qs.forEach((q,qi)=>{
+      const box=el("div",{class:"choices"});
+      let doneQ=already;
+      A(q.choix).forEach((ch,ci)=>{
+        const b=el("button",{class:"choice"+(already&&ci===Number(q.bonne)?" done":""),type:"button"},S(ch));
+        b.addEventListener("click",()=>{
+          if(doneQ) return;
+          if(ci===Number(q.bonne)){ doneQ=true; b.classList.add("done"); good++; retry.hidden=true; if(good===qs.length) solved(); }
+          else wrong();
+        });
+        box.append(b);
+      });
+      parts.push(el("div",{style:"display:flex;flex-direction:column;gap:8px"}, el("p",null, el("strong",{text:(qs.length>1?(qi+1)+". ":"")+S(q.question)})), box));
+    });
+  }else if(type==="relier" && A(e.paires).length){
+    const pairs=A(e.paires).map(p=>[S(p[0]),S(p[1])]);
+    const right=shuffle(pairs.map((p,k)=>k),seed);
+    let selLeft=null, matched=new Set(already?pairs.map((_,k)=>k):[]);
+    const L=el("div",{class:"col"}), R=el("div",{class:"col"});
+    const lbtn=[], rbtn=[];
+    pairs.forEach((p,k)=>{ const b=el("button",{class:"choice",type:"button"},p[0]); lbtn[k]=b; L.append(b);
+      b.addEventListener("click",()=>{ if(matched.has(k)) return; selLeft=k; lbtn.forEach((x,j)=>x.classList.toggle("sel",j===k)); }); });
+    right.forEach(k=>{ const b=el("button",{class:"choice",type:"button"},pairs[k][1]); rbtn[k]=b; R.append(b);
+      b.addEventListener("click",()=>{
+        if(matched.has(k)) return;
+        if(selLeft==null){ retry.hidden=false; retry.textContent="Touche d'abord un mot à gauche."; return; }
+        if(selLeft===k){ matched.add(k); paint(); retry.hidden=true; selLeft=null; if(matched.size===pairs.length) solved(); }
+        else { wrong(); }
+      }); });
+    function paint(){ pairs.forEach((_,k)=>{ const on=matched.has(k); lbtn[k].classList.toggle("done",on); rbtn[k].classList.toggle("done",on); lbtn[k].classList.remove("sel");
+      const tag=lbtn[k].querySelector(".pairtag"); if(on&&!tag){ lbtn[k].append(el("span",{class:"pairtag",text:"relié"})); } }); }
+    paint();
+    parts.push(el("p",{class:"note",text:"Touche un élément à gauche, puis l'élément qui va avec à droite."}), el("div",{class:"match"},L,R));
+  }else if(type==="ranger" && A(e.elements).length){
+    const items=A(e.elements).map(S);
+    let order=shuffle(items.map((_,k)=>k),seed); if(order.every((k,j)=>k===j)&&items.length>1) order=order.slice(1).concat(order[0]);
+    let picked=already?items.map((_,k)=>k):[];
+    const pool=el("div",{class:"choices"}), ans=el("div",{class:"answer","aria-label":"Ma réponse"});
+    const check=el("button",{class:"btn primary",type:"button"},"Vérifier");
+    const clear=el("button",{class:"btn",type:"button"},"Effacer");
+    function paint(){
+      pool.replaceChildren(); ans.replaceChildren();
+      order.forEach(k=>{ if(picked.includes(k)) return; const b=el("button",{class:"choice",type:"button"},items[k]); b.addEventListener("click",()=>{ picked.push(k); paint(); }); pool.append(b); });
+      if(!picked.length) ans.append(el("span",{class:"note",text:"Touche les éléments dans l'ordre. Ils viennent ici."}));
+      picked.forEach((k,j)=>ans.append(el("div",{class:"choice"+(okMsg.hidden?"":" done")}, el("span",{class:"num",text:String(j+1)}), items[k])));
+      check.disabled=picked.length!==items.length||!okMsg.hidden; clear.disabled=!okMsg.hidden;
+    }
+    check.addEventListener("click",()=>{ if(picked.every((k,j)=>k===j)){ solved(); paint(); } else { wrong(); picked=[]; paint(); } });
+    clear.addEventListener("click",()=>{ picked=[]; retry.hidden=true; paint(); });
+    paint();
+    parts.push(el("p",{class:"note",text:"Range du premier au dernier."}), el("strong",{text:"Ma réponse"}), ans, el("strong",{text:"Les éléments"}), pool, el("div",{class:"row"},check,clear));
+  }else{
+    const steps=A(e.etapes);
+    if(steps.length) parts.push(el("ol",null, steps.map(x=>el("li",{text:S(x)}))));
+    const id="cb-"+(c.id||"apercu")+"-"+i;
+    const cb=el("input",{type:"checkbox",id}); cb.checked=already;
+    cb.addEventListener("change",()=>{ lsSet(`fait:${c.id||"apercu"}:${i}`,cb.checked?"1":"0"); if(cb.checked) onSolved&&onSolved(); });
+    parts.push(el("label",{class:"check",for:id}, cb, "J'ai fini cet exercice"));
+    return parts;
+  }
+  parts.push(okMsg, retry);
+  return parts;
+}
+function exerciseSpeech(e){ return txt(e.titre, e.changement&&("Changement de consigne. "+e.changement), e.objectif&&("Objectif. "+e.objectif), e.consigne, A(e.etapes), A(e.questions).map(q=>q.question)); }
+
+function buildSteps(c){
+  const steps=[];
+  steps.push({part:"Partie 1", title:"Résumé", speech:()=>txt(c.annonce, A(c.resume)), body:()=>[
+    S(c.objectif)?el("p",{class:"solved"}, el("strong",{text:"Objectif du jour : "}), S(c.objectif)):null,
+    S(c.annonce).trim()?el("div",{class:"notice",role:"note"}, el("strong",{text:"Attention, changement : "}), S(c.annonce)):null,
+    el("ol",null, A(c.resume).slice(0,5).map(x=>el("li",{text:S(x)}))),
+    el("p",{class:"note",text:`Durée du cours : environ ${totalMinutes(c)} minutes. Tu peux le faire en plusieurs fois.`})]});
+  steps.push({part:"Partie 2", title:"Schéma", speech:()=>txt(A(c.illustration&&c.illustration.etapes).map((s,i)=>`${i+1}. ${s.titre}. ${s.texte}`)), body:()=>[...renderIllustration(c), renderSchema(c.schema)]});
+  steps.push({part:"Partie 3", title:"L'essentiel à retenir", speech:()=>txt(A(c.essentiel), A(c.vocabulaire).map(w=>`${w.mot} : ${w.definition}`)), body:()=>[
+    el("ol",null, A(c.essentiel).map(x=>el("li",{text:S(x)}))),
+    A(c.vocabulaire).length?el("h3",{text:"Les mots à connaître"}):null,
+    A(c.vocabulaire).length?el("dl",{class:"vocab"}, A(c.vocabulaire).flatMap(w=>[el("dt",{text:S(w.mot)}), el("dd",{text:S(w.definition)})])):null]});
+  A(c.sections_perso).forEach(sp=>{ if(!sp) return; steps.push({part:"En plus", title:S(sp.titre), speech:()=>txt(A(sp.lignes)), body:()=>[el("ul",null,A(sp.lignes).map(x=>el("li",{text:S(x)})))]}); });
+  const ex=A(c.exercices);
+  ex.forEach((e,i)=>{
+    const m=minutesOf(e.minutes);
+    steps.push({part:`Partie 4 · Exercice ${i+1} sur ${ex.length}`, title:S(e.titre)||("Exercice "+(i+1)), ex:i, speech:()=>exerciseSpeech(e), body:()=>[
+      el("div",{class:"row"}, e.niveau?el("span",{class:"badge",text:S(e.niveau)}):null, m?el("span",{class:"meta",text:`Environ ${m} minutes`}):null),
+      m?makeTimer(m,"Minuteur de l'exercice"):null,
+      ...exerciseBody(c,e,i)]});
+    const p=minutesOf(e.pause_minutes);
+    if(p && i<ex.length-1) steps.push({part:"Pause", title:`Pause de ${p} minutes`, speech:()=>`Pause de ${p} minutes. Lève-toi, bois un verre d'eau.`, body:()=>[
+      el("div",{class:"pause-box"}, el("p",{text:"Lève-toi, étire-toi, bois un verre d'eau. Quand le disque est vide, tu reviens."}), makeTimer(p,"Minuteur de la pause"))]});
+  });
+  steps.push({part:"Fin", title:"Bravo, tu as terminé !", fin:true, speech:()=>"Bravo, tu as terminé. Comment c'était ?", body:()=>finBody(c)});
+  steps.push({part:"Partie 5", title:"Corrigés", speech:()=>txt(A(c.corriges).map(k=>txt(k.exercice, A(k.reponses)))), body:()=>[
+    el("p",{class:"note",text:"Compare avec tes réponses. Si une réponse est différente, ce n'est pas grave : on apprend comme ça."}),
+    ...A(c.corriges).map(k=>el("div",{style:"display:flex;flex-direction:column;gap:6px"}, el("h3",{text:S(k.exercice)}), el("ul",null,A(k.reponses).map(x=>el("li",{text:S(x)})))))]});
+  return steps;
+}
+
+function finBody(c){
+  const ex=A(c.exercices); const n=ex.filter((_,i)=>exDone(c,i)).length;
+  const status=el("p",{class:"note",role:"status"});
+  const box=el("div",{class:"feel",role:"group","aria-label":"Comment c'était ?"});
+  [["facile","Facile"],["moyen","Moyen"],["difficile","Difficile"]].forEach(([v,t])=>{
+    const b=el("button",{class:"choice",type:"button"},t);
+    b.addEventListener("click",async()=>{
+      [...box.children].forEach(x=>x.classList.remove("sel")); b.classList.add("sel");
+      const data={coursId:S(c.id), titre:S(c.titre), matiere:S(c.matiere), ressenti:v, minutes:minutesSpent(), exercicesFinis:n, exercicesTotal:ex.length, essaisRates:session?session.errors:0, date:Date.now()};
+      status.textContent="Envoi…";
+      try{ if(!db||!c.id) throw new Error("hors ligne"); await db.collection("retours").add(data); status.textContent="Merci ! Ton avis est envoyé."; if(session) session.sent=true; }
+      catch(e){ try{ const l=JSON.parse(lsGet("retours-local")||"[]"); l.push(data); lsSet("retours-local",JSON.stringify(l.slice(-50))); }catch(_){}
+        status.textContent="Merci ! Ton avis est gardé sur cet appareil."; }
+    });
+    box.append(b);
+  });
+  return [el("p",{text:`Tu as fini ${n} exercice${n>1?"s":""} sur ${ex.length}. Tu as travaillé environ ${minutesSpent()} minutes.`}),
+    el("h3",{text:"Comment c'était pour toi ?"}), box, status,
+    el("p",{class:"note",text:"Maintenant, tu peux regarder les corrigés à l'étape suivante."})];
+}
+
+function renderCourse(v){
+  if(!loaded){ v.append(el("p",{class:"note",text:loadError||"Chargement du cours…"})); return; }
+  const c=courses.find(x=>x.id===routeId);
+  const top=el("div",{class:"row",style:"justify-content:space-between"},
+    el("button",{class:"btn",type:"button",onclick:()=>go("accueil")},"← Tous les cours"),
+    c?el("button",{class:"btn",type:"button",onclick:()=>{ mode=mode==="etape"?"complet":"etape"; lsSet("mode",mode); render(); }}, mode==="etape"?"Voir tout le cours":"Une étape à la fois"):null);
+  v.append(top);
+  if(!c){ v.append(el("div",{class:"empty",text:"Ce cours n'existe plus. Il a peut-être été supprimé."})); return; }
+  ensureSession(c.id);
+  v.append(el("div",null, el("p",{class:"part",text:c.matiere+(c.exemple?" · cours d'exemple":"")}), el("h2",{style:"font-size:1.5rem",text:S(c.titre)})));
+  renderCourseContent(v,c,{parent:false});
+}
+
+function renderCourseContent(v,c,opts){
+  const steps=buildSteps(c);
+  const key=c.id||"apercu";
+  const isPreview=!c.id;
+  if(mode==="etape" && !isPreview){
+    let i=stepIdx[key]; if(i==null) i=parseInt(lsGet("etape:"+key)||"0",10)||0;
+    i=Math.min(Math.max(0,i),steps.length-1); stepIdx[key]=i; lsSet("etape:"+key,String(i));
+    const st=steps[i];
+    const pct=Math.round(((i+1)/steps.length)*100);
+    v.append(el("div",{class:"progress"}, el("div",{class:"meta",text:`Étape ${i+1} sur ${steps.length}`}), el("div",{class:"bar",role:"progressbar","aria-valuemin":"1","aria-valuemax":String(steps.length),"aria-valuenow":String(i+1),"aria-label":"Progression"}, el("i",{style:`width:${pct}%`}))));
+    const sp=speakBtn(()=>txt(st.title, st.speech()));
+    v.append(el("section",{class:"panel","aria-labelledby":"step-title"},
+      el("div",{class:"head-row"}, el("div",null, el("p",{class:"part",text:st.part}), el("h2",{id:"step-title",text:st.title})), sp),
+      ...st.body()));
+    const prev=el("button",{class:"btn big",type:"button",disabled:i===0,onclick:()=>{ stepIdx[key]=i-1; render(); window.scrollTo(0,0); }},"← Précédent");
+    const next=i<steps.length-1
+      ? el("button",{class:"btn primary big",type:"button",onclick:()=>{ stepIdx[key]=i+1; render(); window.scrollTo(0,0); }}, steps[i+1].fin?"Terminer":"Suivant →")
+      : el("button",{class:"btn primary big",type:"button",onclick:()=>{ stepIdx[key]=0; lsSet("etape:"+key,"0"); go("accueil"); }},"Retour aux cours");
+    v.append(el("div",{class:"nav"},prev,next));
+    return;
+  }
+  // Vue complète
+  steps.forEach(st=>{
+    if(st.fin && isPreview) return;
+    if(st.part==="Partie 5"){
+      const box=el("div",{hidden:true,style:"display:flex;flex-direction:column;gap:12px"}, ...st.body());
+      const b=el("button",{class:"btn",type:"button",onclick:()=>{ box.hidden=!box.hidden; b.textContent=box.hidden?"Afficher les corrigés":"Cacher les corrigés"; }},"Afficher les corrigés");
+      v.append(el("section",{class:"panel"}, el("p",{class:"part",text:st.part}), el("h2",{text:st.title}), el("p",{class:"note",text:"À ouvrir seulement après les exercices."}), b, box));
+      return;
+    }
+    v.append(el("section",{class:"panel"}, el("div",{class:"head-row"}, el("div",null, el("p",{class:"part",text:st.part}), el("h2",{text:st.title})), speakBtn(()=>txt(st.title, st.speech()))), ...st.body()));
+  });
+  if(opts&&opts.parent || mode==="complet"){
+    const extra=[];
+    if(A(c.incertitudes).length) extra.push(el("h3",{text:"Points à vérifier avec l'enseignant"}), el("ul",null,A(c.incertitudes).map(x=>el("li",{text:S(x)}))));
+    if(A(c.conseils_parent).length) extra.push(el("h3",{text:"Conseils pour le parent"}), el("ul",null,A(c.conseils_parent).map(x=>el("li",{text:S(x)}))));
+    if(S(c.ajustement)) extra.push(el("p",null, el("strong",{text:"Pour ajuster : "}), S(c.ajustement)));
+    if(extra.length) v.append(el("section",{class:"panel"}, el("h2",{text:"Pour le parent"}), ...extra));
+  }
+}
+
+// ================= Espace parent =================
+async function sha(text){ const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)); return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join(""); }
+function randomSalt(){ const a=new Uint8Array(16); crypto.getRandomValues(a); return [...a].map(b=>b.toString(16).padStart(2,"0")).join(""); }
+let changingPwd=false;
+async function computeAdminState(){
+  if(!db){ adminState="unavailable"; return; }
+  if(!isOwner){ adminState="notowner"; return; }
+  try{
+    const snap=await db.doc("config/admin").get();
+    if(!snap.exists){ adminState="setup"; return; }
+    adminState = ssGet("unlocked")==="1" ? "unlocked" : "locked";
+  }catch(e){ adminState="unavailable"; }
+}
+function renderAdmin(v){
+  v.append(el("h2",{text:"Espace parent"}));
+  if(adminState==="unavailable"){ v.append(el("div",{class:"err",text:"L'Espace parent n'est pas disponible ici. Ouvre cette page sur claude.ai avec ton compte."})); return; }
+  if(adminState==="notowner"){ v.append(el("div",{class:"notice",text:"Seul le propriétaire de cette page peut créer des cours. Ici, tu peux lire les cours."})); return; }
+  if(adminState==="setup"||adminState==="locked") return renderLogin(v);
+  v.append(el("div",{class:"row"},
+    el("div",{class:"subnav",role:"group","aria-label":"Sections de l'Espace parent"},
+      [["nouveau","Nouveau cours"],["agent","Réglages de l'agent"],["suivi","Cours et retours"]].map(([k,t])=>el("button",{class:"tab",type:"button","aria-pressed":String(adminTab===k),onclick:()=>{adminTab=k;render();}},t))),
+    el("button",{class:"btn",type:"button",onclick:()=>{ssSet("unlocked",null);adminState="locked";draft=null;render();}},"Verrouiller")));
+  if(adminTab==="agent") return renderAgent(v);
+  if(adminTab==="suivi") return renderSuivi(v);
+  renderEditor(v);
+}
+function renderLogin(v){
+  const setup=adminState==="setup"||changingPwd;
+  const msg=el("p",{class:"note",role:"status"});
+  const p1=el("input",{type:"password",id:"pwd1",autocomplete:setup?"new-password":"current-password"});
+  const p2=setup?el("input",{type:"password",id:"pwd2",autocomplete:"new-password"}):null;
+  const form=el("form",{class:"panel"},
+    el("h3",{text:setup?"Choisis le mot de passe de l'Espace parent":"Mot de passe"}),
+    setup?el("p",{class:"note",text:"Ce mot de passe sera demandé pour créer des cours et régler l'agent."}):null,
+    el("label",{class:"f",for:"pwd1"}, setup?"Nouveau mot de passe (6 caractères minimum)":"Mot de passe", p1),
+    setup?el("label",{class:"f",for:"pwd2"},"Répète le mot de passe",p2):null,
+    el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit"}, setup?"Enregistrer le mot de passe":"Entrer"), changingPwd?el("button",{class:"btn",type:"button",onclick:()=>{changingPwd=false;adminState="unlocked";render();}},"Annuler"):null),
+    msg);
+  form.addEventListener("submit",async(ev)=>{
+    ev.preventDefault(); msg.textContent="";
+    try{
+      if(setup){
+        if(p1.value.length<6){ msg.textContent="Le mot de passe doit avoir au moins 6 caractères."; return; }
+        if(p1.value!==p2.value){ msg.textContent="Les deux mots de passe sont différents."; return; }
+        const salt=randomSalt();
+        await db.doc("config/admin").set({salt, hash:await sha(salt+p1.value), updatedAt:Date.now()});
+      }else{
+        const d=(await db.doc("config/admin").get()).data()||{};
+        if(await sha(S(d.salt)+p1.value)!==d.hash){ msg.textContent="Mot de passe incorrect. Réessaie."; p1.value=""; return; }
+      }
+      changingPwd=false; ssSet("unlocked","1"); adminState="unlocked"; await loadAdminData(); render();
+    }catch(e){ msg.textContent="Impossible de vérifier le mot de passe ("+S(e&&e.code||e)+")."; }
+  });
+  v.append(form); setTimeout(()=>p1.focus(),0);
+}
+
+let adminSubs=false;
+async function loadAdminData(){
+  if(!db||adminSubs) return; adminSubs=true;
+  db.doc("config/agent").onSnapshot(s=>{ agent={...AGENT_DEFAUT,...(s.exists?s.data():{})}; if(route==="admin"&&adminTab==="agent"&&!agentDirty) render(); },()=>{});
+  db.collection("retours").onSnapshot(s=>{ retours=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||0)-(a.date||0)); if(route==="admin"&&adminTab==="suivi") render(); },()=>{});
+}
+
+// ---------- Réglages de l'agent ----------
+let agentDirty=false;
+function renderAgent(v){
+  const f=el("form",{class:"panel"});
+  const pr=el("textarea",{id:"a-principes",class:"tall"}); pr.value=agent.principes||PRINCIPES_ORIGINE;
+  const plus=el("textarea",{id:"a-plus",placeholder:"Exemple : utilise des exemples avec le football. Évite les questions à piège. Écris les nombres en chiffres."}); plus.value=agent.consignesPlus||"";
+  const cbD=el("input",{type:"checkbox",id:"a-dessins"}); cbD.checked=!!agent.dessins;
+  const cbI=el("input",{type:"checkbox",id:"a-inter"}); cbI.checked=!!agent.interactifs;
+  const nb=el("select",{id:"a-nb"}, [2,3,4,5,6].map(n=>el("option",{value:n,text:n+" exercices"}))); nb.value=String(agent.nbExercices||4);
+  const pa=el("select",{id:"a-pause"}, [2,3,5,10].map(n=>el("option",{value:n,text:n+" minutes"}))); pa.value=String(agent.pauseMin||5);
+  const gu=el("select",{id:"a-guid"}, el("option",{value:"tres",text:"Très guidé tout le long"}), el("option",{value:"progressif",text:"Du plus guidé au plus autonome"}), el("option",{value:"autonome",text:"Plus autonome"})); gu.value=agent.guidage||"progressif";
+  let secs=A(agent.sections).map(s=>({nom:S(s.nom),consigne:S(s.consigne)}));
+  const secBox=el("div",{style:"display:flex;flex-direction:column;gap:10px"});
+  const paintSecs=()=>{ secBox.replaceChildren(); if(!secs.length) secBox.append(el("p",{class:"note",text:"Aucune section en plus."}));
+    secs.forEach((s,k)=>{ const n=el("input",{type:"text",id:"s-nom-"+k,placeholder:"Nom de la section, ex. : Fiche mémo"}); n.value=s.nom; n.addEventListener("input",()=>{s.nom=n.value;agentDirty=true;});
+      const cc=el("input",{type:"text",id:"s-cons-"+k,placeholder:"Consigne, ex. : 5 lignes à recopier sur une fiche"}); cc.value=s.consigne; cc.addEventListener("input",()=>{s.consigne=cc.value;agentDirty=true;});
+      secBox.append(el("div",{class:"item"}, el("div",{class:"grid2",style:"flex:1 1 320px"}, n, cc), el("button",{class:"btn danger",type:"button",onclick:()=>{secs.splice(k,1);agentDirty=true;paintSecs();}},"Retirer"))); }); };
+  paintSecs();
+  const msg=el("p",{class:"note",role:"status"});
+  [pr,plus,nb,pa,gu,cbD,cbI].forEach(x=>x.addEventListener("input",()=>agentDirty=true));
+  if(IS_APP) v.append(apiKeyPanel());
+  f.append(
+    el("h3",{text:"Réglages de l'agent"}),
+    el("p",{class:"note",text:"Ces réglages servent pour les prochains cours. Les cours déjà enregistrés ne changent pas."}),
+    el("label",{class:"f",for:"a-principes"},"Consignes de l'agent (ses principes)",pr),
+    el("div",null, el("button",{class:"btn",type:"button",onclick:()=>{pr.value=PRINCIPES_ORIGINE;agentDirty=true;msg.textContent="Consignes d'origine remises. Pense à enregistrer.";}},"Remettre les consignes d'origine")),
+    el("label",{class:"f",for:"a-plus"},"Consignes en plus",plus),
+    el("h3",{text:"Options"}),
+    el("label",{class:"check",for:"a-dessins"},cbD,"Dessins illustrés (grand schéma numéroté + un petit dessin par étape)"),
+    el("label",{class:"check",for:"a-inter"},cbI,"Exercices interactifs autocorrigés (choix, relier, ranger)"),
+    el("div",{class:"grid2"}, el("label",{class:"f",for:"a-nb"},"Nombre d'exercices",nb), el("label",{class:"f",for:"a-pause"},"Durée des pauses",pa)),
+    el("label",{class:"f",for:"a-guid"},"Niveau de guidage",gu),
+    el("h3",{text:"Sections en plus dans chaque cours"}),
+    secBox,
+    el("div",null, el("button",{class:"btn",type:"button",onclick:()=>{secs.push({nom:"",consigne:""});agentDirty=true;paintSecs();}},"Ajouter une section")),
+    el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit"},"Enregistrer les réglages"), msg));
+  f.addEventListener("submit",async(ev)=>{
+    ev.preventDefault(); msg.textContent="Enregistrement…";
+    const data={principes:pr.value.trim()||PRINCIPES_ORIGINE, consignesPlus:plus.value.trim(), dessins:cbD.checked, interactifs:cbI.checked, nbExercices:parseInt(nb.value,10), pauseMin:parseInt(pa.value,10), guidage:gu.value, sections:secs.filter(s=>s.nom.trim()), updatedAt:Date.now()};
+    try{ await db.doc("config/agent").set(data); agent={...AGENT_DEFAUT,...data}; agentDirty=false; msg.textContent="Réglages enregistrés. Ils serviront pour le prochain cours."; }
+    catch(e){ msg.textContent="Échec de l'enregistrement ("+S(e&&e.code||e)+")."; }
+  });
+  v.append(f);
+}
+
+// ---------- Suivi ----------
+function apiKeyPanel(){
+  const has=!!(window.Android&&Android.hasApiKey());
+  const k=el("input",{type:"password",id:"a-key",autocomplete:"off",placeholder:has?"Clé enregistrée. Colle une nouvelle clé pour la remplacer.":"sk-ant-..."});
+  const msg=el("p",{class:"note",role:"status"});
+  const f=el("form",{class:"panel"}, el("h3",{text:"Clé API Claude"}),
+    el("p",{class:"note",text:"L'application utilise ta clé API (console.anthropic.com). Elle reste chiffrée sur cet appareil et n'est jamais affichée. Chaque cours créé coûte environ 0,05 à 0,15 €."}),
+    el("label",{class:"f",for:"a-key"}, has?"Remplacer la clé":"Ta clé API", k),
+    el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit"},"Enregistrer la clé"), has?el("button",{class:"btn danger",type:"button",onclick:()=>{Android.setApiKey("");render();}},"Effacer la clé"):null, msg));
+  f.addEventListener("submit",(ev)=>{ ev.preventDefault(); const val=k.value.trim(); if(!/^sk-ant-/.test(val)){ msg.textContent="La clé doit commencer par sk-ant-."; return; } Android.setApiKey(val); k.value=""; msg.textContent="Clé enregistrée."; setTimeout(render,800); });
+  return f;
+}
+
+// ---------- Partage entre téléphones (application Android) ----------
+function syncPanel(){
+  const st=window.__appSync.status();
+  const msg=el("p",{class:"note",role:"status"});
+  const mk=(id,label,type,val,ph)=>{ const i=el("input",{type,id,autocomplete:"off",placeholder:ph||""}); i.value=val||""; return [el("label",{class:"f",for:id},label,i), i]; };
+  const [lp,ip]=mk("s-proj","Identifiant du projet Firebase","text",st.projectId,"exemple : cours-6e-12345");
+  const [lk,ik]=mk("s-key","Clé web Firebase (Web API Key)","password","", st.actif?"Déjà enregistrée. Recolle-la pour changer de projet.":"AIza...");
+  const [le,ie]=mk("s-mail","E-mail du compte parent (seulement sur ton téléphone)","text",st.email,"laisse vide sur le téléphone de l'enfant");
+  const [lw,iw]=mk("s-pass","Mot de passe du compte parent","password","","");
+  const when=st.derniereSynchro?new Date(st.derniereSynchro).toLocaleString("fr-FR"):"jamais";
+  const state=st.actif
+    ? el("div",{class:st.erreur?"retry":"ok"}, st.erreur?("Problème : "+st.erreur):`Partage actif (${st.parent?"téléphone du parent : création et réglages":"téléphone de lecture"}). Dernière synchronisation : ${when}.`+(st.enAttente?` ${st.enAttente} changement(s) en attente.`:""))
+    : el("p",{class:"note",text:"Partage désactivé : les cours restent sur ce téléphone."});
+  const form=el("form",{class:"panel"}, el("h3",{text:"Partage entre téléphones"}),
+    el("p",{class:"note",text:"Avec Firebase, les cours créés sur ton téléphone apparaissent tout seuls sur celui de ton enfant. Suis le guide fourni avec l'application pour obtenir ces informations."}),
+    state, lp, lk, le, lw,
+    el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit"},"Connecter"),
+      st.actif?el("button",{class:"btn",type:"button",onclick:async()=>{ msg.textContent="Synchronisation…"; await window.__appSync.now().catch(()=>{}); render(); }},"Synchroniser maintenant"):null,
+      st.actif?el("button",{class:"btn danger",type:"button",onclick:async()=>{ await window.__appSync.configure({}).catch(()=>{}); render(); }},"Arrêter le partage"):null),
+    msg);
+  form.addEventListener("submit",async(ev)=>{
+    ev.preventDefault();
+    if(!ip.value.trim()||!ik.value.trim()){ msg.textContent="Indique l'identifiant du projet et la clé web."; return; }
+    if(ie.value.trim()&&!iw.value){ msg.textContent="Indique le mot de passe du compte parent."; return; }
+    msg.textContent="Connexion à Firebase…";
+    try{ await window.__appSync.configure({projectId:ip.value.trim(), webKey:ik.value.trim(), email:ie.value.trim(), password:iw.value}); msg.textContent="Connecté."; setTimeout(render,600); }
+    catch(e){ msg.textContent=(e&&e.message)||"Connexion impossible."; }
+  });
+  return form;
+}
+
+// ---------- Export / import des cours ----------
+async function exportCourses(msg){
+  const data=JSON.stringify({format:"cours-6e",version:1,exporte:Date.now(),cours:courses.map(({id,...c})=>({id,...c}))});
+  const name="cours-6e-"+new Date().toISOString().slice(0,10)+".json";
+  try{
+    if(IS_APP){ Android.saveFile(name,data); msg.textContent="Choisis où enregistrer le fichier."; return; }
+    if(!downloads) throw {code:"unavailable"};
+    await downloads.save({filename:name,data:new Blob([data],{type:"application/json"})});
+    msg.textContent="Fichier enregistré : "+name;
+  }catch(e){ msg.textContent = (e&&e.code)==="unavailable" ? "L'export n'est pas disponible ici." : "Export annulé."; }
+}
+async function importCourses(file,msg){
+  try{
+    const o=JSON.parse(await file.text());
+    const list=A(o&&o.cours);
+    if(!list.length){ msg.textContent="Ce fichier ne contient pas de cours."; return; }
+    let added=0, skipped=0;
+    for(const c of list){
+      if(!c||!A(c.resume).length){ skipped++; continue; }
+      const {id, ...data}=c;
+      if(courses.some(x=>x.titre===data.titre&&x.createdAt===data.createdAt)){ skipped++; continue; }
+      await db.collection("cours").add({...data, createdAt:data.createdAt||Date.now()}); added++;
+    }
+    msg.textContent=`${added} cours importé${added>1?"s":""}.`+(skipped?` ${skipped} déjà présent${skipped>1?"s":""} ou invalide${skipped>1?"s":""}.`:"");
+  }catch(e){ msg.textContent="Ce fichier n'est pas un export de cours valide."; }
+}
+
+function renderSuivi(v){
+  const feelTxt={facile:"Facile",moyen:"Moyen",difficile:"Difficile"};
+  const rp=el("section",{class:"panel"}, el("h3",{text:"Retours de l'enfant"}));
+  if(!retours.length) rp.append(el("p",{class:"note",text:"Pas encore de retour. À la fin d'un cours, l'enfant choisit Facile, Moyen ou Difficile."}));
+  else{
+    const t=el("table",null, el("thead",null, el("tr",null, ["Date","Cours","Ressenti","Temps","Exercices","Essais ratés"].map(h=>el("th",{scope:"col",text:h})))),
+      el("tbody",null, retours.slice(0,40).map(r=>el("tr",null,
+        el("td",{text:new Date(r.date||0).toLocaleDateString("fr-FR")}), el("td",{text:S(r.titre)}), el("td",{text:feelTxt[r.ressenti]||S(r.ressenti)}),
+        el("td",{text:(r.minutes||0)+" min"}), el("td",{text:`${r.exercicesFinis||0} / ${r.exercicesTotal||0}`}), el("td",{text:String(r.essaisRates||0)})))));
+    rp.append(el("div",{class:"tbl"},t));
+  }
+  v.append(rp);
+  const mg=el("section",{class:"panel"}, el("h3",{text:"Cours enregistrés ("+courses.length+")"}));
+  if(!courses.length) mg.append(el("p",{class:"note",text:"Aucun cours pour l'instant."}));
+  courses.forEach(c=>{
+    const row=el("div",{class:"item"}, el("div",null, el("strong",{text:S(c.titre)}), el("div",{class:"meta",text:c.matiere+" · "+new Date(c.createdAt||0).toLocaleDateString("fr-FR")})));
+    if(confirmDelete===c.id){
+      row.append(el("div",{class:"row"}, el("span",{text:"Supprimer pour de bon ?"}),
+        el("button",{class:"btn danger",type:"button",onclick:async()=>{ try{ await db.doc("cours/"+c.id).delete(); }catch(e){} confirmDelete=""; render(); }},"Oui, supprimer"),
+        el("button",{class:"btn",type:"button",onclick:()=>{confirmDelete="";render();}},"Non")));
+    }else row.append(el("div",{class:"row"}, el("a",{class:"btn",href:"#cours-"+c.id},"Voir"), el("button",{class:"btn danger",type:"button",onclick:()=>{confirmDelete=c.id;render();}},"Supprimer")));
+    mg.append(row);
+  });
+  v.append(mg);
+  if(IS_APP&&window.__appSync) v.append(syncPanel());
+  const exMsg=el("p",{class:"note",role:"status"});
+  const imp=el("input",{type:"file",id:"f-import",accept:".json,application/json",hidden:true});
+  imp.addEventListener("change",()=>{ if(imp.files&&imp.files[0]) importCourses(imp.files[0],exMsg); imp.value=""; });
+  v.append(el("section",{class:"panel"}, el("h3",{text:"Partager les cours entre la page web et l'application"}),
+    el("p",{class:"note",text:"Exporte les cours dans un fichier, puis importe ce fichier de l'autre côté. Les cours déjà présents ne sont pas copiés deux fois."}),
+    el("div",{class:"row"}, el("button",{class:"btn",type:"button",onclick:()=>exportCourses(exMsg)},"Exporter les cours"), el("button",{class:"btn",type:"button",onclick:()=>imp.click()},"Importer un fichier"), imp), exMsg));
+  v.append(el("div",{class:"row"}, el("button",{class:"btn",type:"button",onclick:()=>{changingPwd=true;adminState="setup";render();}},"Changer le mot de passe")));
+  v.append(el("p",{class:"note",text: IS_APP ? "Le mot de passe protège l'Espace parent sur ce téléphone. Avec le partage, seul le compte parent Firebase peut modifier les cours." : "Le mot de passe est une protection légère. La vraie protection : seul le propriétaire de la page (ton compte Claude) peut enregistrer des cours ou changer les réglages."}));
+}
+
+// ---------- Création d'un cours ----------
+function buildPrompt(d){
+  return `${S(agent.principes)||PRINCIPES_ORIGINE}
+${S(agent.consignesPlus).trim()?"\nConsignes en plus du parent :\n"+agent.consignesPlus+"\n":""}
+${formatSpec(agent)}
+
+DEMANDE DU PARENT
+Matière : ${d.matiere}
+Chapitre ou devoir : ${d.chapitre||"(non précisé)"}
+${d.notes?"Remarques du parent sur l'enfant ou sur ce qui a marché : "+d.notes+"\n":""}
+Contenu du cours, de la leçon ou du devoir (texte copié du cahier, du manuel ou de l'ENT, et/ou photos jointes) :
+"""
+${d.source||"(pas de texte : utilise les photos jointes, ou le programme officiel de 6e pour ce chapitre en signalant tes incertitudes)"}
+"""`;
+}
+function parseCourse(text){
+  let t=S(text).trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
+  const a=t.indexOf("{"), b=t.lastIndexOf("}");
+  if(a<0||b<=a) throw new Error("Réponse sans JSON");
+  const o=JSON.parse(t.slice(a,b+1));
+  if(!o||typeof o!=="object"||!A(o.resume).length) throw new Error("Cours incomplet");
+  return o;
+}
+async function generate(extraRequest){
+  if(!sample){ genErr="La connexion à Claude n'est pas disponible sur cette page."; render(); return; }
+  genBusy=true; genErr=""; genMsg="Claude prépare le cours… (1 à 3 minutes avec les dessins)"; render();
+  const opts={ modelTier:"complex", cache:false, onText:({text})=>{ genMsg=`Claude écrit le cours… (${text.length} caractères)`; const s=$("#gen-status"); if(s) s.textContent=genMsg; } };
+  if(draft.images&&draft.images.length) opts.images=draft.images;
+  const messages = extraRequest&&draft.messages
+    ? [...draft.messages, {role:"user",content:`Modifie le cours selon cette demande du parent : ${extraRequest}\nRéponds avec le cours complet, au même format JSON.`}]
+    : [{role:"user",content:buildPrompt(draft)}];
+  try{
+    const res=await sample(messages,opts);
+    draft.course=parseCourse(res.text);
+    draft.messages=[...messages,{role:"assistant",content:res.text}];
+    genMsg="";
+    if(res.truncated) genErr="La réponse a été coupée. Vérifie la fin du cours, ou demande une version plus courte.";
+  }catch(e){
+    const code=e&&e.code;
+    genErr = code==="no_key" ? "Ajoute d'abord ta clé API Claude dans l'onglet Réglages de l'agent."
+      : code==="auth" ? "La clé API Claude est refusée. Vérifie-la dans l'onglet Réglages de l'agent."
+      : code==="network" ? "Pas de connexion Internet. Vérifie le Wi-Fi puis réessaie."
+      : code==="refusal" ? "Claude a refusé de créer ce cours. Reformule la demande ou change le contenu."
+      : code==="not_granted" ? "Tu as refusé l'accès à Claude pour cette page. Autorise-le dans le menu Permissions de la page pour créer des cours."
+      : code==="rate_limited" ? "Trop de demandes en peu de temps. Attends quelques minutes puis réessaie."
+      : (e&&e.reason==="usage_limit") ? "La limite d'utilisation de ton compte Claude est atteinte. Réessaie plus tard."
+      : e instanceof SyntaxError || /JSON|incomplet/.test(S(e&&e.message)) ? "La réponse de Claude n'était pas au bon format. Clique encore sur Créer le cours."
+      : "La génération a échoué ("+S(code||e&&e.message||e)+"). Réessaie.";
+    genMsg="";
+  }
+  genBusy=false; render();
+}
+function renderEditor(v){
+  const sel=el("select",{id:"f-matiere"}, MATIERES.map(m=>el("option",{value:m,text:m})), el("option",{value:"Autre",text:"Autre matière…"}));
+  const autre=el("input",{type:"text",id:"f-autre",placeholder:"Nom de la matière",hidden:true});
+  sel.addEventListener("change",()=>{autre.hidden=sel.value!=="Autre langue vivante"&&sel.value!=="Autre";});
+  const chap=el("input",{type:"text",id:"f-chap",placeholder:"Exemple : Le cycle de l'eau, Les fractions"});
+  const src=el("textarea",{id:"f-src",placeholder:"Colle ici la leçon, la consigne du devoir ou le texte du manuel."});
+  const notes=el("textarea",{id:"f-notes",style:"min-height:80px",placeholder:"Facultatif. Exemple : il a besoin de plus d'exemples ; devoir à rendre jeudi."});
+  const files=el("input",{type:"file",id:"f-img",multiple:true,accept:"image/*"});
+  if(draft){ sel.value=MATIERES.includes(draft.matiere)?draft.matiere:"Autre"; if(sel.value==="Autre"){autre.hidden=false;autre.value=draft.matiere;} chap.value=draft.chapitre||""; src.value=draft.source||""; notes.value=draft.notes||""; }
+  const opts=[agent.dessins?"dessins illustrés":null, agent.interactifs?"exercices interactifs":null, `${agent.nbExercices} exercices`, `pauses de ${agent.pauseMin} min`, A(agent.sections).length?`${A(agent.sections).length} section(s) en plus`:null].filter(Boolean).join(", ");
+  const form=el("form",{class:"panel"},
+    el("h3",{text:"Nouveau cours"}),
+    el("p",{class:"note",text:"Réglages utilisés : "+opts+". Tu peux les changer dans Réglages de l'agent."}),
+    el("div",{class:"grid2"}, el("label",{class:"f",for:"f-matiere"},"Matière",sel,autre), el("label",{class:"f",for:"f-chap"},"Chapitre ou devoir",chap)),
+    el("label",{class:"f",for:"f-src"},"Contenu du cours ou du devoir",src),
+    imagesOk?el("label",{class:"f",for:"f-img"},"Photos du cahier ou du manuel (facultatif)",files):null,
+    el("label",{class:"f",for:"f-notes"},"Remarques sur ce qui marche pour ton enfant",notes),
+    el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit",disabled:genBusy},"Créer le cours avec Claude"), el("span",{class:"meta",id:"gen-status",role:"status",text:genMsg})),
+    genErr?el("div",{class:"err",text:genErr}):null);
+  form.addEventListener("submit",(ev)=>{
+    ev.preventDefault(); if(genBusy) return;
+    const matiere=(sel.value==="Autre"||sel.value==="Autre langue vivante")&&autre.value.trim()?autre.value.trim():sel.value;
+    const imgs=files.files&&files.files.length?[...files.files]:(draft&&draft.images)||[];
+    if(!src.value.trim()&&!chap.value.trim()&&!imgs.length){ genErr="Indique au moins le chapitre, le contenu ou une photo."; render(); return; }
+    draft={matiere, chapitre:chap.value.trim(), source:src.value.trim(), notes:notes.value.trim(), images:imgs};
+    generate();
+  });
+  v.append(form);
+  if(draft&&draft.course){
+    const c=draft.course;
+    const remark=el("input",{type:"text",id:"f-remark",placeholder:"Exemple : exercices plus courts, dessine aussi la montagne"});
+    const saveMsg=el("span",{class:"meta",role:"status"});
+    v.append(el("section",{class:"panel"},
+      el("h3",{text:"Aperçu : "+S(c.titre)}),
+      el("p",{class:"note",text:"Relis le cours ci-dessous. Enregistre-le pour qu'il apparaisse dans la liste, ou demande une modification."}),
+      el("div",{class:"row"},
+        el("button",{class:"btn primary",type:"button",disabled:genBusy,onclick:async(ev)=>{
+          ev.currentTarget.disabled=true; saveMsg.textContent="Enregistrement…";
+          try{
+            const id=(await db.collection("cours").add({...c, matiere:draft.matiere, chapitre:draft.chapitre, source:S(draft.source).slice(0,20000), notes:draft.notes, createdAt:Date.now(), exemple:false})).id;
+            draft=null; genErr=""; currentMatiere="Toutes"; go("cours-"+id);
+          }catch(e){ saveMsg.textContent="Échec de l'enregistrement ("+S(e&&e.code||e)+")."; }
+        }},"Enregistrer le cours"),
+        el("button",{class:"btn",type:"button",onclick:()=>{draft.course=null;draft.messages=null;render();}},"Abandonner"), saveMsg),
+      el("label",{class:"f",for:"f-remark"},"Demander une modification",remark),
+      el("div",null, el("button",{class:"btn",type:"button",disabled:genBusy,onclick:()=>{ if(remark.value.trim()) generate(remark.value.trim()); }},"Modifier avec Claude"))));
+    const keep=mode; mode="complet"; renderCourseContent(v,c,{parent:true}); mode=keep;
+  }
+}
+
+$("#btn-admin").addEventListener("click",()=>{ go(route==="admin"?"accueil":"parent"); });
+
+// ================= Démarrage =================
+readHash(); render();
+const timer=setTimeout(()=>{ if(!loaded){ loadError="Les cours ne se chargent pas. Ouvre cette page sur claude.ai, connecté à ton compte."; render(); } },10000);
+(async()=>{
+  const w=window.claude;
+  if(!w||!w.use){ clearTimeout(timer); loadError="Ouvre cette page sur claude.ai pour voir les cours."; adminState="unavailable"; render(); return; }
+  [db,user,sample]=await Promise.all([w.use("db"),w.use("user"),w.use("sample")]);
+  if(!webSpeech()){ tts=await w.use("tts").catch(()=>null); }
+  downloads=await w.use("downloads").catch(()=>null);
+  isOwner=(await (user&&user.isOwner?user.isOwner().catch(()=>false):false))??false;
+  if(sample&&sample.limits){ const l=await sample.limits().catch(()=>null); imagesOk=!!(l&&l.images); } else imagesOk=false;
+  if(!db){ clearTimeout(timer); loadError="Les cours ne sont pas accessibles ici. Connecte-toi à claude.ai pour les lire."; }
+  await computeAdminState();
+  if(adminState==="unlocked") await loadAdminData();
+  if(db){
+    db.collection("cours").onSnapshot(snap=>{
+      clearTimeout(timer);
+      courses=snap.docs.map(d=>({id:d.id,...(d.data()||{})})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      const first=!loaded; loaded=true; loadError="";
+      if(first || route!=="course") render();
+    }, err=>{ clearTimeout(timer); loadError="Erreur de chargement des cours ("+S(err&&err.code)+")."; render(); });
+  }
+  render();
+})();
+})();
+</script>
+</body></html>

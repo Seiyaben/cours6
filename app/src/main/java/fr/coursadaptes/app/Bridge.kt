@@ -97,7 +97,7 @@ class Bridge(
             } catch (e: ClaudeError) {
                 done(id, false, err(e.code, e.message ?: ""))
             } catch (e: Exception) {
-                done(id, false, err("error", e.message ?: e.javaClass.simpleName))
+                done(id, false, err("error", e.javaClass.simpleName + (e.message?.let { " : $it" } ?: "")))
             }
         }
     }

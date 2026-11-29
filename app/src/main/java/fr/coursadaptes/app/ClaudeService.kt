@@ -93,7 +93,8 @@ class ClaudeService(apiKey: String) {
         } catch (e: RateLimitException) {
             throw ClaudeError("rate_limited", "Trop de demandes")
         } catch (e: BadRequestException) {
-            throw ClaudeError("error", e.message ?: "Requête refusée")
+            val m = e.message ?: "Requête refusée"
+            throw ClaudeError(if (m.contains("credit balance", ignoreCase = true)) "billing" else "error", m)
         } catch (e: AnthropicServiceException) {
             throw ClaudeError("error", e.message ?: "Erreur du service Claude")
         } catch (e: AnthropicIoException) {

@@ -857,7 +857,7 @@ function apiKeyPanel(){
     el("p",{class:"note",text:"L'application utilise ta clé API (console.anthropic.com). Elle reste chiffrée sur cet appareil et n'est jamais affichée. Chaque cours créé coûte environ 0,05 à 0,15 €."}),
     el("label",{class:"f",for:"a-key"}, has?"Remplacer la clé":"Ta clé API", k),
     el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit"},"Enregistrer la clé"), has?el("button",{class:"btn danger",type:"button",onclick:()=>{Android.setApiKey("");render();}},"Effacer la clé"):null, msg));
-  f.addEventListener("submit",(ev)=>{ ev.preventDefault(); const val=k.value.trim(); if(!/^sk-ant-/.test(val)){ msg.textContent="La clé doit commencer par sk-ant-."; return; } Android.setApiKey(val); k.value=""; msg.textContent="Clé enregistrée."; setTimeout(render,800); });
+  f.addEventListener("submit",(ev)=>{ ev.preventDefault(); const val=k.value.trim(); if(!/^sk-ant-api/.test(val)){ msg.textContent = /^sk-ant-/.test(val) ? "Ce n'est pas une clé API. Une clé API commence par sk-ant-api. Crée-la sur platform.claude.com, rubrique API Keys." : "La clé doit commencer par sk-ant-api."; return; } Android.setApiKey(val); k.value=""; msg.textContent="Clé enregistrée."; setTimeout(render,800); });
   return f;
 }
 
@@ -995,13 +995,16 @@ async function generate(extraRequest){
     const code=e&&e.code;
     genErr = code==="no_key" ? "Ajoute d'abord ta clé API Claude dans l'onglet Réglages de l'agent."
       : code==="auth" ? "La clé API Claude est refusée. Vérifie-la dans l'onglet Réglages de l'agent."
+      : code==="billing" ? "Ton compte API Claude n'a plus de crédit. Ajoute du crédit sur platform.claude.com, rubrique Billing."
       : code==="network" ? "Pas de connexion Internet. Vérifie le Wi-Fi puis réessaie."
       : code==="refusal" ? "Claude a refusé de créer ce cours. Reformule la demande ou change le contenu."
       : code==="not_granted" ? "Tu as refusé l'accès à Claude pour cette page. Autorise-le dans le menu Permissions de la page pour créer des cours."
       : code==="rate_limited" ? "Trop de demandes en peu de temps. Attends quelques minutes puis réessaie."
       : (e&&e.reason==="usage_limit") ? "La limite d'utilisation de ton compte Claude est atteinte. Réessaie plus tard."
       : e instanceof SyntaxError || /JSON|incomplet/.test(S(e&&e.message)) ? "La réponse de Claude n'était pas au bon format. Clique encore sur Créer le cours."
-      : "La génération a échoué ("+S(code||e&&e.message||e)+"). Réessaie.";
+      : "La génération a échoué. Réessaie.";
+    const detail=S(e&&e.message||e).slice(0,300);
+    if(detail && !/^\[object/.test(detail)) genErr+=" Détail technique : "+(code?code+" – ":"")+detail;
     genMsg="";
   }
   genBusy=false; render();

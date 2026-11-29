@@ -50,11 +50,20 @@ class Bridge(
     @JavascriptInterface fun dbDelete(path: String) = store.delete(path)
 
     // ---------- Partage entre téléphones (Firebase) ----------
-    @JavascriptInterface fun syncStatus(): String = store.status().toString()
+    @JavascriptInterface fun syncStatus(): String = store.status().put("notifs", NewLessons.enabled(activity)).toString()
+    @JavascriptInterface fun setNotifEnabled(on: Boolean) {
+        NewLessons.setEnabled(activity, on)
+        if (on) activity.runOnUiThread { activity.askNotificationPermission() }
+    }
     @JavascriptInterface
     fun syncConfigure(id: String, json: String) {
         worker.execute {
-            try { done(id, true, store.configure(json).toString()) }
+            try {
+                val st = store.configure(json)
+                NewLessons.schedule(activity)
+                if (st.optBoolean("actif")) activity.runOnUiThread { activity.askNotificationPermission() }
+                done(id, true, st.toString())
+            }
             catch (e: Exception) { done(id, false, err("sync", e.message ?: "Connexion impossible")) }
         }
     }

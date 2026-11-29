@@ -111,6 +111,9 @@ class MainActivity : ComponentActivity() {
         b = Bridge(this, webView, store, Secrets(this))
         bridge = b
         bridge.attachGeneration()
+        // Vérification des nouveaux cours en arrière-plan (si le partage est actif).
+        NewLessons.schedule(this)
+        if (store.config() != null && NewLessons.enabled(this)) askNotificationPermission()
         webView.addJavascriptInterface(bridge, "Android")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

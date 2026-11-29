@@ -82,7 +82,8 @@
   window.__appSync = {
     status: ()=>parse(B.syncStatus()) || {},
     configure: (cfg)=>call((id)=>B.syncConfigure(id, JSON.stringify(cfg))).promise,
-    now: ()=>call((id)=>B.syncNow(id)).promise
+    now: ()=>call((id)=>B.syncNow(id)).promise,
+    setNotifs: (on)=>B.setNotifEnabled(!!on)
   };
   const caps = { db, user, sample, tts };
   window.claude = { use: async(name)=> (B && caps[name]) || null };
@@ -885,7 +886,9 @@ function syncPanel(){
     : el("p",{class:"note",text:"Partage désactivé : les cours restent sur ce téléphone."});
   const form=el("form",{class:"panel"}, el("h3",{text:"Partage entre téléphones"}),
     el("p",{class:"note",text:"Avec Firebase, les cours créés sur ton téléphone apparaissent tout seuls sur celui de ton enfant. Suis le guide fourni avec l'application pour obtenir ces informations."}),
-    state, lp, lk, le, lw,
+    state,
+    st.actif?el("label",{class:"check"}, (()=>{ const c=el("input",{type:"checkbox"}); c.checked=st.notifs!==false; c.onchange=()=>{ window.__appSync.setNotifs(c.checked); msg.textContent=c.checked?"Ce téléphone préviendra quand un nouveau cours arrive.":"Plus de notification pour les nouveaux cours."; }; return c; })(), " Prévenir par une notification quand un nouveau cours arrive (vérification environ toutes les 15 minutes)"):null,
+    lp, lk, le, lw,
     el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit"},"Connecter"),
       st.actif?el("button",{class:"btn",type:"button",onclick:async()=>{ msg.textContent="Synchronisation…"; await window.__appSync.now().catch(()=>{}); render(); }},"Synchroniser maintenant"):null,
       st.actif?el("button",{class:"btn danger",type:"button",onclick:async()=>{ await window.__appSync.configure({}).catch(()=>{}); render(); }},"Arrêter le partage"):null),

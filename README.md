@@ -60,6 +60,11 @@ Puis, sur chaque téléphone : **Espace parent > Cours et retours > Partage entr
 Les téléphones se mettent à jour à l'ouverture de l'application, puis toutes les 2 minutes.
 Les cours restent lisibles sans Internet.
 
+**Notification « Nouveau cours disponible »** : quand le partage est actif, chaque téléphone vérifie
+environ toutes les 15 minutes, même application fermée, et affiche une notification si un cours est arrivé.
+Android peut retarder la vérification quand le téléphone économise la batterie.
+Pour la désactiver : case « Prévenir par une notification » dans le même écran.
+
 Limites gratuites de Firebase (formule Spark) : 50 000 lectures et 20 000 écritures par jour, 1 Go stocké.
 Une famille en utilise quelques centaines par jour.
 

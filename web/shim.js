@@ -82,7 +82,8 @@
   window.__appSync = {
     status: ()=>parse(B.syncStatus()) || {},
     configure: (cfg)=>call((id)=>B.syncConfigure(id, JSON.stringify(cfg))).promise,
-    now: ()=>call((id)=>B.syncNow(id)).promise
+    now: ()=>call((id)=>B.syncNow(id)).promise,
+    setNotifs: (on)=>B.setNotifEnabled(!!on)
   };
   const caps = { db, user, sample, tts };
   window.claude = { use: async(name)=> (B && caps[name]) || null };

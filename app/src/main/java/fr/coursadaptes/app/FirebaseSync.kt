@@ -141,12 +141,17 @@ class FirebaseApi(private val cfg: SyncConfig, private val tokens: File) {
  * et les cours, retours et réglages de l'agent sont recopiés depuis et vers Firebase en arrière-plan.
  * Le mot de passe de l'Espace parent (config/admin) reste toujours sur le téléphone.
  */
-class SyncedStore(context: Context, private val onChange: () -> Unit) : Store {
+class SyncedStore(private val context: Context, private val onChange: () -> Unit) : Store {
+    companion object {
+        /** Un seul verrou pour l'application et la vérification en arrière-plan. */
+        val LOCK = Any()
+    }
     private val local = LocalStore(context.filesDir)
     private val dir = File(context.filesDir, "sync").apply { mkdirs() }
     private val cfgFile = File(dir, "config.json")
     private val pendingFile = File(dir, "pending.json")
     private val tokensFile = File(dir, "tokens.json")
+    private val seenFile = File(dir, "cours-vus.json")
     private var api: FirebaseApi? = null
     @Volatile var lastError: String? = null
         private set
@@ -208,16 +213,18 @@ class SyncedStore(context: Context, private val onChange: () -> Unit) : Store {
     }
 
     // ---------- Synchronisation ----------
-    @Synchronized private fun pending(): JSONArray = runCatching { JSONArray(pendingFile.readText()) }.getOrDefault(JSONArray())
-    @Synchronized private fun queue(op: String, path: String, data: JSONObject?) {
+    private fun pending(): JSONArray = synchronized(LOCK) { runCatching { JSONArray(pendingFile.readText()) }.getOrDefault(JSONArray()) }
+    private fun queue(op: String, path: String, data: JSONObject?) { synchronized(LOCK) {
         if (api == null) return
         val p = pending()
         p.put(JSONObject().put("op", op).put("path", path).put("data", data ?: JSONObject.NULL))
         pendingFile.writeText(p.toString())
-    }
+    } }
 
     /** Envoie les changements en attente, puis recopie les données de Firebase sur le téléphone. */
-    @Synchronized fun syncNow() {
+    fun syncNow() { synchronized(LOCK) { syncLocked() } }
+
+    private fun syncLocked() {
         val a = api ?: return
         try {
             // 1. Envoyer ce qui a été fait sur ce téléphone.
@@ -240,7 +247,10 @@ class SyncedStore(context: Context, private val onChange: () -> Unit) : Store {
             if (failed) return
 
             // 2. Recopier les cours (et, pour le parent, les retours et les réglages).
-            mirror("cours", a.list("cours"))
+            val remoteCours = a.list("cours")
+            val before = local.list("cours").let { r -> (0 until r.length()).map { r.getJSONObject(it).getString("id") }.toSet() }
+            mirror("cours", remoteCours)
+            announceNew(remoteCours, before)
             if (a.isParent) {
                 mirror("retours", a.list("retours"))
                 a.get("config/agent")?.let { local.set("config/agent", it) }
@@ -251,6 +261,20 @@ class SyncedStore(context: Context, private val onChange: () -> Unit) : Store {
         } catch (e: Exception) {
             lastError = e.message ?: e.javaClass.simpleName
         }
+    }
+
+    /**
+     * Repère les cours arrivés depuis la dernière synchronisation et prévient par une notification.
+     * La toute première fois, on mémorise seulement les cours présents, sans notifier.
+     */
+    private fun announceNew(remote: List<Pair<String, JSONObject>>, alreadyHere: Set<String>) {
+        val first = !seenFile.exists()
+        val seen = runCatching { JSONArray(seenFile.readText()) }.getOrDefault(JSONArray())
+            .let { arr -> (0 until arr.length()).map { arr.getString(it) }.toSet() }
+        // Un cours créé sur ce téléphone était déjà là : pas de notification pour lui.
+        val fresh = remote.filter { it.first !in seen && it.first !in alreadyHere }
+        seenFile.writeText(JSONArray(remote.map { it.first }).toString())
+        if (!first && fresh.isNotEmpty()) NewLessons.notify(context, fresh.map { it.second })
     }
 
     private fun mirror(collection: String, remote: List<Pair<String, JSONObject>>) {

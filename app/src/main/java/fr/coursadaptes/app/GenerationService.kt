@@ -80,10 +80,10 @@ class GenerationService : Service() {
             val id = req.optString("id")
             // Textes de la notification selon le travail demandé : cours, correction de devoir ou tri de photos.
             val kind = req.optJSONObject("payload")?.optString("kind", "cours") ?: "cours"
-            val running = when (kind) { "devoir" -> "Correction du devoir en cours…"; "tri" -> "Claude range les photos…"; else -> "Création du cours en cours…" }
-            val doneTitle = when (kind) { "devoir" -> "La correction est prête"; "tri" -> "Les photos sont rangées"; else -> "Le cours est prêt" }
-            val doneText = when (kind) { "devoir" -> "Touche pour la lire."; "tri" -> "Touche pour vérifier le regroupement."; else -> "Touche pour le relire et l'enregistrer." }
-            val failTitle = when (kind) { "devoir" -> "La correction a échoué"; "tri" -> "Le rangement des photos a échoué"; else -> "La création du cours a échoué" }
+            val running = when (kind) { "devoir" -> "Correction du devoir en cours…"; "nouveau-devoir" -> "Préparation du devoir en cours…"; "tri" -> "Claude range les photos…"; else -> "Création du cours en cours…" }
+            val doneTitle = when (kind) { "devoir" -> "La correction est prête"; "nouveau-devoir" -> "Le devoir est prêt"; "tri" -> "Les photos sont rangées"; else -> "Le cours est prêt" }
+            val doneText = when (kind) { "devoir" -> "Touche pour la lire."; "nouveau-devoir" -> "Touche pour le voir."; "tri" -> "Touche pour vérifier le regroupement."; else -> "Touche pour le relire et l'enregistrer." }
+            val failTitle = when (kind) { "devoir" -> "La correction a échoué"; "nouveau-devoir" -> "La préparation du devoir a échoué"; "tri" -> "Le rangement des photos a échoué"; else -> "La création du cours a échoué" }
             notify(NOTIF_RUNNING, build(running, "Tu peux changer d'application.", true))
             try {
                 val key = Secrets(this).apiKey ?: throw ClaudeError("no_key", "Pas de clé API")

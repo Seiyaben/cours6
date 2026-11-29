@@ -443,7 +443,8 @@ function mascot(msg,joy){
   return el("div",{class:"mascot"}, mascotSvg(joy), el("div",{class:"bubble"}, el("span",{class:"meta",text:c[0]+" : "}), msg));
 }
 function mascotMsg(st){
-  if(st.fin) return "Bravo ! Tu as fini le cours. Une nouvelle fleur pousse dans ton jardin.";
+  if(st.fin) return /devoir/.test(st.title) ? "Bravo ! Tu as fini ton devoir. Tu peux être fier de toi." : "Bravo ! Tu as fini le cours. Une nouvelle fleur pousse dans ton jardin.";
+  if(st.part==="Début") return "On commence. Un exercice à la fois, sur ton cahier.";
   if(st.part==="Pause") return "C'est la pause. Je t'attends ici.";
   if(st.ex!=null) return "Prends ton temps. Si tu te trompes, tu peux réessayer.";
   if(st.part==="Partie 1") return "On commence. Une étape à la fois.";
@@ -767,6 +768,7 @@ function exerciseBody(c, e, i, onSolved){
 function exerciseSpeech(e){ return txt(e.titre, e.changement&&("Changement de consigne. "+e.changement), e.objectif&&("Objectif. "+e.objectif), e.consigne, A(e.etapes), A(e.questions).map(q=>q.question)); }
 
 function buildSteps(c){
+  if(c.adapte) return ndSteps(c);
   const steps=[];
   steps.push({part:"Partie 1", title:"Résumé", speech:()=>txt(c.annonce, A(c.resume)), body:()=>[
     S(c.objectif)?el("p",{class:"solved"}, el("strong",{text:"Objectif du jour : "}), S(c.objectif)):null,
@@ -896,8 +898,9 @@ function renderAdmin(v){
   if(adminState==="setup"||adminState==="locked") return renderLogin(v);
   v.append(el("div",{class:"row"},
     el("div",{class:"subnav",role:"group","aria-label":"Sections de l'Espace parent"},
-      [["nouveau","Nouveau cours"],["lot","Plusieurs cours"],["agent","Réglages de l'agent"],["suivi","Cours et retours"]].map(([k,t])=>el("button",{class:"tab",type:"button","aria-pressed":String(adminTab===k),onclick:()=>{adminTab=k;render();}},t))),
+      [["nouveau","Nouveau cours"],["devoir","Nouveau devoir"],["lot","Plusieurs cours"],["agent","Réglages de l'agent"],["suivi","Cours et retours"]].map(([k,t])=>el("button",{class:"tab",type:"button","aria-pressed":String(adminTab===k),onclick:()=>{adminTab=k;render();}},t))),
     el("button",{class:"btn",type:"button",onclick:()=>{ssSet("unlocked",null);adminState="locked";draft=null;render();}},"Verrouiller")));
+  if(adminTab==="devoir") return renderNouveauDevoir(v);
   if(adminTab==="lot") return renderLot(v);
   if(adminTab==="agent") return renderAgent(v);
   if(adminTab==="suivi") return renderSuivi(v);
@@ -1283,15 +1286,30 @@ function devBilan(d){
 }
 function renderDevoirs(v){
   v.append(mainNav("devoirs"));
-  v.append(el("div",{class:"row",style:"justify-content:space-between"}, el("h2",{text:"Mes devoirs corrigés"}),
+  v.append(el("div",{class:"row",style:"justify-content:space-between"}, el("h2",{text:"Mes devoirs"}),
     el("a",{class:"btn primary",href:"#devoir-nouveau"},"Corriger un devoir")));
   if(!loaded){ v.append(el("p",{class:"note",text:"Chargement…"})); return; }
   if(!devoirs.length){
-    v.append(el("div",{class:"empty"}, el("p",{text:"Il n'y a pas encore de devoir corrigé."}), el("p",{text:"Le parent prend en photo le devoir fini. Claude propose une correction avec des explications."})));
+    v.append(el("div",{class:"empty"}, el("p",{text:"Il n'y a pas encore de devoir."}), el("p",{text:"Le parent ajoute les devoirs à faire dans l'Espace parent, ou fait corriger un devoir fini."})));
     return;
   }
+  const ads=devoirs.filter(d=>d.adapte), corr=devoirs.filter(d=>!d.adapte);
+  if(ads.length){
+    v.append(el("h3",{text:"Devoirs à faire"}));
+    const al=el("div",{class:"cards"});
+    ads.forEach(d=>{
+      const ex=A(d.exercices), n=ex.filter((_,i)=>exDone(d,i)).length;
+      al.append(el("a",{class:"card",href:"#devoir-"+d.id}, matIcon(d.matiere),
+        el("div",{class:"grow"}, el("h3",{text:S(d.titre)||"Devoir"}),
+          el("div",{class:"meta",text:[d.matiere, S(d.a_rendre)?"à rendre : "+S(d.a_rendre):null, `${n} exercice${n>1?"s":""} sur ${ex.length}`].filter(Boolean).join(" · ")}),
+          el("div",{class:"row"}, isFinished(d)?el("span",{class:"badge good",text:"Fini"}):el("span",{class:"badge",text:"À faire"})))));
+    });
+    v.append(al);
+  }
+  if(!corr.length) return;
+  if(ads.length) v.append(el("h3",{text:"Devoirs corrigés"}));
   const list=el("div",{class:"cards"});
-  devoirs.forEach(d=>{
+  corr.forEach(d=>{
     list.append(el("a",{class:"card",href:"#devoir-"+d.id}, matIcon(d.matiere),
       el("div",{class:"grow"}, el("h3",{text:S(d.correction&&d.correction.titre)||S(d.titre)||"Devoir"}),
         el("div",{class:"meta",text:[d.matiere, new Date(d.createdAt||0).toLocaleDateString("fr-FR"), devBilan(d)].filter(Boolean).join(" · ")}))));
@@ -1384,6 +1402,20 @@ function renderDevoir(v){
   if(!loaded){ v.append(el("p",{class:"note",text:"Chargement…"})); return; }
   const d=devoirs.find(x=>x.id===routeId);
   if(!d){ v.append(el("div",{class:"empty",text:"Ce devoir n'existe plus."})); return; }
+  if(d.adapte){
+    ensureSession(d.id);
+    v.append(el("div",{class:"row",style:"flex-wrap:nowrap"}, matIcon(d.matiere), el("div",null, el("p",{class:"part",text:d.matiere+(S(d.a_rendre)?" · à rendre : "+S(d.a_rendre):"")}), el("h2",{style:"font-size:1.45rem",text:S(d.titre)||"Devoir"}))));
+    const keep=mode; mode="etape"; renderCourseContent(v,d,{parent:false}); mode=keep;
+    if(adminState==="unlocked"){
+      if(A(d.conseils_parent).length||A(d.incertitudes).length) v.append(el("section",{class:"panel"}, el("h3",{text:"Pour le parent"}),
+        A(d.conseils_parent).length?el("ul",null,A(d.conseils_parent).map(x=>el("li",{text:S(x)}))):null,
+        A(d.incertitudes).length?el("p",{class:"note",text:"Points dont Claude n'est pas sûr : "+A(d.incertitudes).map(S).join(" ; ")}):null));
+      v.append(el("div",{class:"row"}, confirmDevDelete
+        ? [el("span",{text:"Supprimer ce devoir pour de bon ?"}), el("button",{class:"btn danger",type:"button",onclick:async()=>{ try{ await db.doc("devoirs/"+d.id).delete(); }catch(e){} confirmDevDelete=false; go("devoirs"); }},"Oui, supprimer"), el("button",{class:"btn",type:"button",onclick:()=>{confirmDevDelete=false;render();}},"Non")]
+        : el("button",{class:"btn danger",type:"button",onclick:()=>{confirmDevDelete=true;render();}},"Supprimer ce devoir")));
+    }
+    return;
+  }
   const c=d.correction||{};
   v.append(el("div",{class:"row",style:"flex-wrap:nowrap"}, matIcon(d.matiere), el("div",null, el("p",{class:"part",text:d.matiere+" · "+new Date(d.createdAt||0).toLocaleDateString("fr-FR")}), el("h2",{style:"font-size:1.45rem",text:S(c.titre)||S(d.titre)||"Devoir"}))));
   const mm=mascot(S(c.bravo)||"Bravo pour ton travail !", true);
@@ -1417,6 +1449,136 @@ function renderDevoir(v){
     ? [el("span",{text:"Supprimer ce devoir pour de bon ?"}), el("button",{class:"btn danger",type:"button",onclick:async()=>{ try{ await db.doc("devoirs/"+d.id).delete(); }catch(e){} confirmDevDelete=false; go("devoirs"); }},"Oui, supprimer"), el("button",{class:"btn",type:"button",onclick:()=>{confirmDevDelete=false;render();}},"Non")]
     : el("button",{class:"btn danger",type:"button",onclick:()=>{confirmDevDelete=true;render();}},"Supprimer ce devoir")));
   if(d.coutEuros!=null&&adminState==="unlocked") v.append(el("p",{class:"meta",text:"Coût de la correction : environ "+Number(d.coutEuros).toFixed(2).replace(".",",")+" €"}));
+}
+
+
+// ================= Nouveau devoir : version adaptée d'un devoir à faire =================
+let ndBusy=false, ndMsg="", ndErr="";
+function ndPrompt(d){
+  return `${majPrincipes(agent.principes)||PRINCIPES_ORIGINE}
+${S(agent.consignesPlus).trim()?"\nConsignes en plus du parent :\n"+agent.consignesPlus+"\n":""}
+TA MISSION ICI : l'enfant a un devoir à faire à la maison (photos jointes : l'énoncé donné par l'école). Crée une version adaptée de CE devoir.
+- Garde exactement les mêmes exercices et questions que l'école, dans le même ordre. N'en invente pas d'autres et n'en supprime pas.
+- Pour chaque exercice : recopie la consigne d'origine, puis réécris-la en phrases courtes et littérales, découpe le travail en 2 à 4 étapes avec un temps estimé, donne une aide (un indice qui ne donne pas la réponse).
+- La résolution complète (réponse + explication + étapes) est donnée à part, dans "resolution" : l'enfant ne la verra que s'il l'ouvre.
+- Si une partie de la photo est illisible, dis-le dans "incertitudes" au lieu de deviner.
+- Annonce clairement si la façon de répondre change d'un exercice à l'autre.
+
+Matière : ${d.matiere}
+${d.titre?"Devoir : "+d.titre+"\n":""}${d.pour?"À rendre : "+d.pour+"\n":""}${d.notes?"Remarques du parent : "+d.notes+"\n":""}${d.source?"Texte du devoir ou de la leçon :\n\"\"\"\n"+d.source+"\n\"\"\"\n":""}
+FORMAT DE SORTIE OBLIGATOIRE : réponds uniquement avec un objet JSON valide, sans texte avant ni après, sans balises de code. Pas de Markdown dans les valeurs. Structure :
+{
+"titre": "titre court du devoir",
+"objectif": "ce que l'enfant va faire, en une phrase",
+"a_rendre": "date ou jour si elle est visible, sinon chaîne vide",
+"rappel": ["1 à 3 points de la leçon utiles pour ce devoir, très courts"],
+"exercices": [
+  {"titre": "Exercice 1", "consigne_origine": "consigne telle qu'elle est sur la feuille", "consigne": "consigne adaptée, phrases courtes",
+   "changement": "annonce si la façon de répondre change par rapport à l'exercice d'avant, sinon chaîne vide",
+   "minutes": 10, "etapes": ["2 à 4 étapes courtes"], "aide": "un indice qui ne donne pas la réponse",
+   "resolution": {"reponse": "la réponse attendue", "explication": "pourquoi, en phrases courtes", "etapes": ["la résolution pas à pas"]},
+   "pause_minutes": ${parseInt(agent.pauseMin,10)||5}}
+],
+"conseils_parent": ["conseils courts pour aider à la maison"],
+"incertitudes": ["ce dont tu n'es pas sûr"]
+}
+Pause après chaque exercice sauf le dernier (pause_minutes 0 pour le dernier).`;
+}
+async function finishNd(meta,res){
+  let c;
+  try{ c=parseJsonObj(res.text); if(!A(c.exercices).length) throw new Error("Devoir incomplet"); }
+  catch(e){ if(res.truncated) throw {code:"budget",message:`Le devoir a été coupé : il a atteint le plafond de coût (${(Number(agent.maxEuros)||0.30).toFixed(2).replace(".",",")} €). Augmente le plafond dans Réglages de l'agent.`}; throw e; }
+  const id=(await db.collection("devoirs").add({...c, adapte:true, matiere:meta.matiere, notes:meta.notes||"", coutEuros:typeof res.coutEuros==="number"?res.coutEuros:null, createdAt:Date.now()})).id;
+  lsSet("devoir-meta",null);
+  if(IS_APP){ try{ Android.clearGeneration(); }catch(_){} }
+  return id;
+}
+async function createNd(d){
+  if(!sample){ ndErr="La connexion à Claude n'est pas disponible ici."; render(); return; }
+  ndBusy=true; ndErr=""; ndMsg="Claude lit le devoir… (environ 1 à 2 minutes)"; render();
+  const messages=[{role:"user",content:ndPrompt(d)}];
+  const meta={type:"adapte", matiere:d.matiere, notes:d.notes};
+  if(IS_APP){ lsSet("brouillon-meta",null); lsSet("devoir-meta",JSON.stringify(meta)); }
+  try{
+    const opts={modelTier:"complex",cache:false,kind:"nouveau-devoir",maxEuros:Number(agent.maxEuros)||0.30,onText:({text})=>{ ndMsg=`Claude prépare le devoir… (${text.length} caractères)`; const n=$("#nd-status"); if(n) n.textContent=ndMsg; }};
+    if(d.images.length) opts.images=d.images;
+    const res=await sample(messages,opts);
+    const id=await finishNd(meta,res);
+    ndBusy=false; ndMsg=""; go("devoir-"+id); return;
+  }catch(e){ ndErr=devErrorText(e).replace("Touche encore Corriger.","Touche encore Préparer le devoir."); lsSet("devoir-meta",null); }
+  ndBusy=false; ndMsg=""; render();
+}
+function renderNouveauDevoir(v){
+  const sel=el("select",{id:"n-mat"}, [...MATIERES,"Autre"].map(m=>el("option",{value:m,text:m})));
+  const tit=el("input",{type:"text",id:"n-tit",placeholder:"Facultatif. Exemple : exercices 3 et 4 page 52"});
+  const pour=el("input",{type:"text",id:"n-pour",placeholder:"Facultatif. Exemple : jeudi"});
+  const files=el("input",{type:"file",id:"n-img",multiple:true,accept:"image/*"});
+  const src=el("textarea",{id:"n-src",style:"min-height:80px",placeholder:"Facultatif. Colle ici l'énoncé s'il est sur l'ENT."});
+  const notes=el("textarea",{id:"n-notes",style:"min-height:70px",placeholder:"Facultatif. Exemple : il bloque souvent sur les problèmes."});
+  const form=el("form",{class:"panel"}, el("h3",{text:"Nouveau devoir"}),
+    el("ol",null, el("li",{text:"Prends en photo le devoir à faire (l'énoncé donné par l'école)."}),
+      el("li",{text:"Claude crée une version adaptée : mêmes exercices, consignes simplifiées, étapes, aide."}),
+      el("li",{text:"La résolution de chaque exercice est cachée. Ton enfant ne la voit que s'il l'ouvre."}),
+      el("li",{text:"Le devoir apparaît dans « Mes devoirs »."})),
+    el("div",{class:"grid2"}, el("label",{class:"f",for:"n-mat"},"Matière",sel), el("label",{class:"f",for:"n-tit"},"Devoir",tit)),
+    el("label",{class:"f",for:"n-pour"},"À rendre pour",pour),
+    imagesOk?el("label",{class:"f",for:"n-img"},`Photos du devoir (${maxImages} au maximum)`,files):null,
+    el("label",{class:"f",for:"n-src"},"Énoncé en texte",src),
+    el("label",{class:"f",for:"n-notes"},"Remarques",notes),
+    IS_APP?el("p",{class:"note",text:`Coût : en général 0,05 à 0,20 €, au maximum ${(Number(agent.maxEuros)||0.30).toFixed(2).replace(".",",")} €.`}):null,
+    el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit",disabled:ndBusy},"Préparer le devoir avec Claude"), el("span",{class:"meta",id:"nd-status",role:"status",text:ndMsg})),
+    ndErr?el("div",{class:"err",text:ndErr}):null);
+  form.addEventListener("submit",(ev)=>{ ev.preventDefault(); if(ndBusy) return;
+    const imgs=[...(files.files||[])].slice(0,maxImages);
+    if(!imgs.length&&!src.value.trim()){ ndErr="Ajoute une photo du devoir ou colle son énoncé."; render(); return; }
+    createNd({matiere:sel.value, titre:tit.value.trim(), pour:pour.value.trim(), source:src.value.trim(), notes:notes.value.trim(), images:imgs});
+  });
+  v.append(form);
+}
+function ndSteps(c){
+  const steps=[];
+  steps.push({part:"Début", title:"Ce que je dois faire", speech:()=>txt(c.objectif, A(c.rappel)), body:()=>[
+    S(c.objectif)?el("p",{class:"solved"}, el("strong",{text:"Objectif : "}), S(c.objectif)):null,
+    S(c.a_rendre)?el("p",null, el("strong",{text:"À rendre : "}), S(c.a_rendre)):null,
+    A(c.rappel).length?el("h3",{text:"Ce qu'il faut se rappeler"}):null,
+    A(c.rappel).length?el("ul",null,A(c.rappel).map(x=>el("li",{text:S(x)}))):null,
+    el("p",{class:"note",text:`Il y a ${A(c.exercices).length} exercice${A(c.exercices).length>1?"s":""}. Écris tes réponses sur ton cahier, un exercice à la fois.`})]});
+  const ex=A(c.exercices);
+  ex.forEach((e,i)=>{
+    const m=minutesOf(e.minutes);
+    steps.push({part:`Exercice ${i+1} sur ${ex.length}`, title:S(e.titre)||("Exercice "+(i+1)), ex:i, speech:()=>txt(e.titre, e.changement&&("Changement de consigne. "+e.changement), e.consigne, A(e.etapes)), body:()=>{
+      const r=e.resolution||{};
+      const resBox=el("div",{hidden:true,class:"solved"}, el("strong",{text:"Résolution"}),
+        r.reponse?el("p",null, el("strong",{text:"Réponse : "}), S(r.reponse)):null,
+        S(r.explication)?el("p",{text:S(r.explication)}):null,
+        A(r.etapes).length?el("ol",null,A(r.etapes).map(x=>el("li",{text:S(x)}))):null);
+      const ask=el("p",{class:"note",hidden:true,text:"As-tu d'abord essayé tout seul ? Si oui, touche encore le bouton."});
+      let asked=false;
+      const resBtn=el("button",{class:"btn",type:"button",onclick:()=>{
+        if(!resBox.hidden){ resBox.hidden=true; resBtn.textContent="Voir la résolution"; return; }
+        if(!asked&&!exDone(c,i)){ asked=true; ask.hidden=false; resBtn.textContent="Oui, j'ai essayé : voir la résolution"; return; }
+        ask.hidden=true; resBox.hidden=false; resBtn.textContent="Cacher la résolution";
+      }},"Voir la résolution");
+      const aideBox=el("p",{class:"notice",hidden:true}, el("strong",{text:"Aide : "}), S(e.aide));
+      const id="nd-"+c.id+"-"+i; const cb=el("input",{type:"checkbox",id}); cb.checked=exDone(c,i);
+      cb.addEventListener("change",()=>lsSet(`fait:${c.id}:${i}`,cb.checked?"1":"0"));
+      return [
+        S(e.changement).trim()?el("div",{class:"notice",role:"note"}, el("strong",{text:"Changement de consigne : "}), S(e.changement)):null,
+        m?el("span",{class:"meta",text:`Environ ${m} minutes`}):null,
+        m?makeTimer(m,"Minuteur de l'exercice"):null,
+        S(e.consigne_origine)?el("p",{class:"note"}, el("strong",{text:"Sur ta feuille : "}), S(e.consigne_origine)):null,
+        el("p",null, el("strong",{text:"Ce que tu dois faire : "}), S(e.consigne)),
+        A(e.etapes).length?el("ol",null,A(e.etapes).map(x=>el("li",{text:S(x)}))):null,
+        el("label",{class:"check",for:id}, cb, "J'ai fini cet exercice"),
+        el("div",{class:"row"}, S(e.aide)?el("button",{class:"btn",type:"button",onclick:(ev)=>{ aideBox.hidden=!aideBox.hidden; ev.currentTarget.textContent=aideBox.hidden?"J'ai besoin d'une aide":"Cacher l'aide"; }},"J'ai besoin d'une aide"):null, resBtn),
+        aideBox, ask, resBox];
+    }});
+    const p=minutesOf(e.pause_minutes);
+    if(p && i<ex.length-1) steps.push({part:"Pause", title:`Pause de ${p} minutes`, speech:()=>`Pause de ${p} minutes. Lève-toi, bois un verre d'eau.`, body:()=>[
+      el("div",{class:"pause-box"}, el("p",{text:"Lève-toi, étire-toi, bois un verre d'eau. Quand le disque est vide, tu reviens."}), makeTimer(p,"Minuteur de la pause"))]});
+  });
+  steps.push({part:"Fin", title:"Bravo, tu as fini ton devoir !", fin:true, speech:()=>"Bravo, tu as fini ton devoir. Comment c'était ?", body:()=>finBody(c)});
+  return steps;
 }
 
 // ================= Plusieurs cours à partir de photos =================
@@ -1584,7 +1746,7 @@ function restoreGeneration(){
     const dmeta=JSON.parse(lsGet("devoir-meta")||"null");
     if(dmeta){
       if(st.etat==="en_cours"){ devBusy=true; devMsg="Claude écrit la correction… Tu recevras une notification."; return; }
-      if(st.etat==="termine"){ finishDevoir(dmeta,st.resultat).then(id=>go("devoir-"+id)).catch(e=>{ devErr=devErrorText(e); lsSet("devoir-meta",null); }); }
+      if(st.etat==="termine"){ (dmeta.type==="adapte"?finishNd:finishDevoir)(dmeta,st.resultat).then(id=>go("devoir-"+id)).catch(e=>{ devErr=devErrorText(e); lsSet("devoir-meta",null); }); }
       else{ if(st.etat==="erreur") devErr=devErrorText(st.resultat||{}); else devErr="La correction a été interrompue. Touche encore Corriger."; lsSet("devoir-meta",null); try{ Android.clearGeneration(); }catch(_){} }
       return;
     }
@@ -1600,7 +1762,7 @@ let showReadyBanner=false;
 window.__onOrphanGeneration=(ok,v)=>{
   const dmeta=JSON.parse(lsGet("devoir-meta")||"null");
   if(dmeta){ devBusy=false; devMsg="";
-    if(ok) finishDevoir(dmeta,v).then(id=>go("devoir-"+id)).catch(e=>{ devErr=devErrorText(e); render(); });
+    if(ok) (dmeta.type==="adapte"?finishNd:finishDevoir)(dmeta,v).then(id=>go("devoir-"+id)).catch(e=>{ devErr=devErrorText(e); render(); });
     else { devErr=devErrorText(v||{}); lsSet("devoir-meta",null); render(); }
     return; }
   const meta=JSON.parse(lsGet("brouillon-meta")||"null");

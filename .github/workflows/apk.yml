@@ -5,12 +5,15 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -27,3 +30,11 @@ jobs:
         with:
           name: mes-cours-6e-apk
           path: mes-cours-6e.apk
+      - name: Publier la dernière version (téléchargement direct depuis le téléphone)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: derniere-version
+          name: Dernière version de l'application
+          body: "APK fabriqué automatiquement à partir de la branche main (commit ${{ github.sha }}). Ouvre ce lien sur le téléphone, télécharge mes-cours-6e.apk et installe-le."
+          files: mes-cours-6e.apk
+          make_latest: true

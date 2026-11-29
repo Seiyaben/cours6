@@ -11,9 +11,10 @@ et la relie à Android :
 
 ## 1. Obtenir l'APK
 
-**Avec GitHub (recommandé).** Mets ce dossier dans un dépôt GitHub (branche `main`).
-À chaque envoi, l'onglet **Actions** fabrique l'APK : ouvre la dernière exécution
-« Fabriquer l'APK », puis télécharge `mes-cours-6e-apk` en bas de la page (un zip qui contient l'APK).
+**Avec GitHub (recommandé).** À chaque envoi sur la branche `main`, GitHub fabrique l'APK
+et le publie dans la page **Releases** du dépôt, version « Dernière version de l'application ».
+Ouvre cette page sur le téléphone et touche `mes-cours-6e.apk`
+(lien direct : https://github.com/Seiyaben/cours6/releases/latest).
 
 **Avec Android Studio.** Ouvre ce dossier, attends la synchronisation Gradle, puis
 *Build > Build App Bundle(s) / APK(s) > Build APK(s)*.

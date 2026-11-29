@@ -508,11 +508,11 @@ Pour chaque chapitre ou devoir, fournis dans cet ordre :
 
 Ton : bienveillant, encourageant, jamais infantilisant.
 Si tu n'es pas certain d'un point du programme de 6e, dis-le clairement.
-Tu n'es pas un professionnel de santé ni un substitut à l'enseignant, à l'AESH ou aux soignants : oriente vers eux pour toute question de suivi ou d'accompagnement.
+Tu n'es pas un professionnel de santé ni un substitut à l'enseignant ou aux soignants : oriente vers eux pour toute question de suivi ou d'accompagnement.
 Termine en proposant d'ajuster selon ce qui a fonctionné ou non pour l'enfant.`;
 // Ancienne phrase d'ouverture, remplacée dans les consignes déjà enregistrées (demande du parent, 29/11/2026).
 const PHRASE_ANCIENNE="Tu t\'adresses à un parent. Réponds en français.", PHRASE_NOUVELLE="Tu t\'adresses à un enfant de 12 ans autiste et TDAH, adapte le langage pour simplifier. Réponds en français.";
-function majPrincipes(t){ return S(t).replace(PHRASE_ANCIENNE,PHRASE_NOUVELLE); }
+function majPrincipes(t){ return S(t).replace(PHRASE_ANCIENNE,PHRASE_NOUVELLE).replace("à l'enseignant, à l'AESH ou aux soignants","à l'enseignant ou aux soignants"); }
 const AGENT_DEFAUT={ principes:PRINCIPES_ORIGINE, consignesPlus:"", dessins:true, interactifs:true, nbExercices:4, pauseMin:5, guidage:"progressif", sections:[], maxEuros:0.30 };
 const PALETTE="var(--sky) ciel, var(--sea) et var(--sea-deep) eau, var(--land) herbe, var(--mountain) montagne, var(--soil) terre, var(--plant) plantes, var(--sun) soleil, var(--cloud) et var(--cloud-shade) nuages, var(--rain) pluie, var(--vapor) vapeur, var(--snow) neige, var(--ice) glace, var(--wood) bois, var(--stone) pierre, var(--skin) peau, var(--red), var(--yellow), var(--purple), var(--fg) texte, var(--muted) texte secondaire, var(--surface) fond clair";
 
@@ -552,7 +552,7 @@ ${secSpec}
 ],
 "corriges": [{"exercice": "Exercice 1", "reponses": ["..."]}],
 "incertitudes": ["points du programme de 6e dont tu n'es pas certain"],
-"conseils_parent": ["conseils courts, dont l'orientation vers l'enseignant, l'AESH ou les soignants si utile"],
+"conseils_parent": ["conseils courts pour aider à la maison, dont l'orientation vers l'enseignant ou les soignants si utile"],
 "ajustement": "question pour ajuster selon ce qui a fonctionné ou non"
 }
 Règles : exactement ${n} exercices. ${guid} ${inter} Le champ "exemple" (exemple résolu) est rempli seulement pour le premier exercice. Pause après chaque exercice sauf le dernier (pause_minutes 0 pour le dernier). Les réponses n'apparaissent que dans "corriges".`;

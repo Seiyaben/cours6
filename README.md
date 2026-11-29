@@ -60,6 +60,10 @@ Puis, sur chaque téléphone : **Espace parent > Cours et retours > Partage entr
 Les téléphones se mettent à jour à l'ouverture de l'application, puis toutes les 2 minutes.
 Les cours restent lisibles sans Internet.
 
+**Prénom de l'enfant** : réglé dans *Espace parent > Cours et retours*, il s'affiche sur l'accueil (« Bonjour … »).
+Pour qu'il arrive sur le téléphone de l'enfant, recolle le fichier `firestore.rules` à jour dans Firebase (Firestore > Règles),
+en remettant ton e-mail à la place de ADRESSE_DU_PARENT.
+
 **Notification « Nouveau cours disponible »** : quand le partage est actif, chaque téléphone vérifie
 environ toutes les 15 minutes, même application fermée, et affiche une notification si un cours est arrivé.
 Android peut retarder la vérification quand le téléphone économise la batterie.

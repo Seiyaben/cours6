@@ -103,6 +103,9 @@
   --sun:#f3cf7c; --cloud:#ffffff; --cloud-shade:#dce5ec; --rain:#4f92ba; --vapor:#6e9dba; --snow:#ffffff; --ice:#d7eef8;
   --wood:#b89574; --stone:#b9b4ab; --skin:#efcfb2; --red:#d99a8e; --yellow:#efd98f; --purple:#b9a6cf;
   --card:var(--surface);
+  /* couleurs douces par matière */
+  --m-fr:#f3dcd4; --m-ma:#d8e6f3; --m-hg:#e9e0c9; --m-emc:#e4dcef; --m-sc:#d9ecd9; --m-an:#d6ecec; --m-lv:#f0e3cf; --m-ar:#f2dbe6; --m-mu:#e0e3f4; --m-eps:#f1ead0; --m-autre:#e3e8ec;
+  --owl:#b99a7a; --owl-belly:#efe3d1; --owl-eye:#ffffff; --owl-beak:#e0b25c;
   --font-body:"Andika","Comic Neue","Verdana",system-ui,sans-serif;
   --font-head:"Lexend","Trebuchet MS",system-ui,sans-serif;
   --r:12px; --base:18px;
@@ -113,14 +116,20 @@
   --good:#8cc9a4; --good-soft:#20352a; --warn:#e2c37a; --warn-soft:#2d2716; --pause:#24301f; --danger:#f0a198; --danger-soft:#3a2321;
   --sky:#253744; --sea:#3e6e88; --sea-deep:#335c73; --land:#4c6543; --mountain:#5a714f; --soil:#6c5d49; --plant:#5f7f4f;
   --sun:#d9b45e; --cloud:#cbd5dc; --cloud-shade:#9dacb6; --rain:#8ec0dd; --vapor:#9bbbd0; --snow:#e8eef2; --ice:#3a5868;
-  --wood:#7d6450; --stone:#6f6b65; --skin:#a88a72; --red:#a8665c; --yellow:#a8974f; --purple:#7d6c94; color-scheme:dark}}
+  --wood:#7d6450; --stone:#6f6b65; --skin:#a88a72; --red:#a8665c; --yellow:#a8974f; --purple:#7d6c94;
+  --m-fr:#4a3530; --m-ma:#2d3e4f; --m-hg:#45402f; --m-emc:#3e3649; --m-sc:#2f4532; --m-an:#2c4545; --m-lv:#4a3f2d; --m-ar:#4a3240; --m-mu:#353a52; --m-eps:#47422c; --m-autre:#34404a;
+  --owl:#8a7360; --owl-belly:#c9bba7; --owl-eye:#e3eaef; --owl-beak:#c79b4a;
+  color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#172027; --surface:#1f2a32; --fg:#e3eaef; --muted:#a5b3bc; --line:#33424d;
   --accent:#7db6d6; --accent-soft:#24394a; --accent-fg:#10202a;
   --good:#8cc9a4; --good-soft:#20352a; --warn:#e2c37a; --warn-soft:#2d2716; --pause:#24301f; --danger:#f0a198; --danger-soft:#3a2321;
   --sky:#253744; --sea:#3e6e88; --sea-deep:#335c73; --land:#4c6543; --mountain:#5a714f; --soil:#6c5d49; --plant:#5f7f4f;
   --sun:#d9b45e; --cloud:#cbd5dc; --cloud-shade:#9dacb6; --rain:#8ec0dd; --vapor:#9bbbd0; --snow:#e8eef2; --ice:#3a5868;
-  --wood:#7d6450; --stone:#6f6b65; --skin:#a88a72; --red:#a8665c; --yellow:#a8974f; --purple:#7d6c94; color-scheme:dark}
+  --wood:#7d6450; --stone:#6f6b65; --skin:#a88a72; --red:#a8665c; --yellow:#a8974f; --purple:#7d6c94;
+  --m-fr:#4a3530; --m-ma:#2d3e4f; --m-hg:#45402f; --m-emc:#3e3649; --m-sc:#2f4532; --m-an:#2c4545; --m-lv:#4a3f2d; --m-ar:#4a3240; --m-mu:#353a52; --m-eps:#47422c; --m-autre:#34404a;
+  --owl:#8a7360; --owl-belly:#c9bba7; --owl-eye:#e3eaef; --owl-beak:#c79b4a;
+  color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:var(--base);line-height:1.6}
 body.t-grand{--base:20px} body.t-tresgrand{--base:23px}
@@ -212,6 +221,26 @@ textarea.tall{min-height:320px;font-size:.92rem}
 .feel{display:flex;gap:10px;flex-wrap:wrap}
 .feel .choice{flex:1 1 140px;text-align:center;font-weight:700}
 [hidden]{display:none!important}
+/* accueil, matières, jardin, mascotte */
+.hello{display:flex;align-items:center;gap:14px}
+.hello h2{font-size:1.45rem}
+.mat-ic{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;flex:none;color:var(--fg)}
+.mat-ic svg{width:32px;height:32px}
+.mat-ic.sm{width:30px;height:30px;border-radius:8px}.mat-ic.sm svg{width:20px;height:20px}
+.tab .mat-ic.sm{display:inline-grid;vertical-align:middle;margin-right:6px;width:26px;height:26px}
+.tab .mat-ic.sm svg{width:18px;height:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{display:flex;align-items:center;gap:14px;padding:16px;min-height:96px;background:var(--surface);border:1px solid var(--line);border-radius:16px;text-decoration:none;color:inherit}
+a.card:hover{border-color:var(--accent)}
+.card h3{font-size:1.08rem}
+.card .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.next{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px;border-radius:16px;border:2px solid var(--accent);background:var(--surface)}
+.next .grow{flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px}
+.garden svg{display:block;width:100%;height:auto;border-radius:10px}
+.mascot{display:flex;align-items:center;gap:12px}
+.mascot svg{width:64px;height:64px;flex:none}
+.bubble{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 14px;position:relative}
+.badge.good{background:var(--good-soft);color:var(--good)}
 .comfort{display:flex;flex-direction:column;gap:12px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .subnav{display:flex;gap:8px;flex-wrap:wrap}
@@ -296,7 +325,7 @@ function cleanSvg(src, label){
 }
 
 // ================= Réglages de confort (par appareil) =================
-const comfort={ taille: lsGet("c-taille")||"normal", calme: lsGet("c-calme")==="1", sons: lsGet("c-sons")!=="0" };
+const comfort={ taille: lsGet("c-taille")||"normal", calme: lsGet("c-calme")==="1", sons: lsGet("c-sons")!=="0", mascotte: lsGet("c-mascotte")!=="0" };
 function applyComfort(){
   document.body.classList.toggle("t-grand",comfort.taille==="grand");
   document.body.classList.toggle("t-tresgrand",comfort.taille==="tresgrand");
@@ -310,7 +339,10 @@ function renderComfort(){
     el("p",{class:"note",text:"Ces réglages restent sur cet appareil."}),
     seg("Taille du texte","taille",[["normal","Normale"],["grand","Grande"],["tresgrand","Très grande"]]),
     seg("Couleurs","calme",[[false,"Douces"],[true,"Encore plus douces"]]),
-    seg("Sons","sons",[[true,"Activés"],[false,"Coupés"]]));
+    seg("Sons","sons",[[true,"Activés"],[false,"Coupés"]]),
+    seg("Plume la chouette","mascotte",[[true,"Affichée"],[false,"Cachée"]]));
+  // la mascotte apparaît ou disparaît tout de suite
+  render();
 }
 $("#btn-comfort").addEventListener("click",()=>{ const b=$("#comfort"); b.hidden=!b.hidden; $("#btn-comfort").setAttribute("aria-expanded",String(!b.hidden)); if(!b.hidden) renderComfort(); });
 applyComfort();
@@ -395,6 +427,90 @@ function makeTimer(minutes, label){
   return el("div",{class:"timer","aria-label":label||"Minuteur"}, svg, el("div",{class:"row"}, t, start, reset), msg);
 }
 
+
+// ================= Matières : icône et couleur douce =================
+const MAT_INFO={
+  "Français":["fr",'<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6v13.5" stroke="currentColor" stroke-width="1.6"/>'],
+  "Mathématiques":["ma",'<path d="M7 4v6M4 7h6M14 7h6M5 15l4 4M9 15l-4 4M14 15.5h6M14 18.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'],
+  "Histoire-Géographie":["hg",'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16" fill="none" stroke="currentColor" stroke-width="1.4"/>'],
+  "Enseignement moral et civique":["emc",'<path d="M12 4v15M7 19h10M5 8h14M5 8l-2.5 5h5zM19 8l-2.5 5h5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>'],
+  "Sciences et technologie":["sc",'<path d="M9.5 4h5M10.5 4v5l-5 9a1.5 1.5 0 0 0 1.3 2h10.4a1.5 1.5 0 0 0 1.3-2l-5-9V4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 15h8" stroke="currentColor" stroke-width="1.4"/>'],
+  "Anglais":["an",'<path d="M4 6h16v10h-9l-4 3v-3H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 9.5l1.5 4 1.5-4 1.5 4 1.5-4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>'],
+  "Autre langue vivante":["lv",'<path d="M4 6h16v10h-9l-4 3v-3H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 11h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'],
+  "Arts plastiques":["ar",'<path d="M12 4a8 8 0 1 0 0 16c1.2 0 1.6-1 1.2-1.9-.5-1 .2-2.1 1.3-2.1H17a3 3 0 0 0 3-3c0-5-3.6-9-8-9z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="11" r="1.2" fill="currentColor"/><circle cx="11" cy="7.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/>'],
+  "Éducation musicale":["mu",'<path d="M9 17V6l10-2v11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="7" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="15" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/>'],
+  "EPS":["eps",'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 8l3.5 2.5-1.3 4h-4.4l-1.3-4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>']
+};
+const MAT_AUTRE=["autre",'<path d="M12 4l2.3 5 5.2.5-4 3.5 1.2 5.2L12 15.5 7.3 18.2l1.2-5.2-4-3.5 5.2-.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'];
+function matInfo(m){ return MAT_INFO[m]||MAT_AUTRE; }
+function matIcon(m,small){ const [k,paths]=matInfo(m); return el("span",{class:"mat-ic"+(small?" sm":""),style:`background:var(--m-${k})`}, icon(paths)); }
+
+// ================= Plume, la chouette (mascotte calme, sans animation) =================
+function owlSvg(){
+  const s=document.createElementNS(SVGNS,"svg"); s.setAttribute("viewBox","0 0 64 64"); s.setAttribute("aria-hidden","true");
+  s.innerHTML='<ellipse cx="32" cy="38" rx="20" ry="22" fill="var(--owl)"/><path d="M14 22l6 6M50 22l-6 6" stroke="var(--owl)" stroke-width="6" stroke-linecap="round"/>'
+   +'<ellipse cx="32" cy="44" rx="12" ry="14" fill="var(--owl-belly)"/>'
+   +'<circle cx="24" cy="30" r="7" fill="var(--owl-eye)"/><circle cx="40" cy="30" r="7" fill="var(--owl-eye)"/>'
+   +'<circle cx="25" cy="31" r="3" fill="var(--fg)"/><circle cx="39" cy="31" r="3" fill="var(--fg)"/>'
+   +'<path d="M29 37l3 4 3-4z" fill="var(--owl-beak)"/><path d="M24 58l2-3 2 3M36 58l2-3 2 3" stroke="var(--owl-beak)" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  return s;
+}
+function mascot(msg){
+  if(!comfort.mascotte) return null;
+  return el("div",{class:"mascot"}, owlSvg(), el("div",{class:"bubble"}, el("span",{class:"meta",text:"Plume : "}), msg));
+}
+function mascotMsg(st){
+  if(st.fin) return "Bravo ! Tu as fini le cours. Une nouvelle fleur pousse dans ton jardin.";
+  if(st.part==="Pause") return "C'est la pause. Je t'attends ici.";
+  if(st.ex!=null) return "Prends ton temps. Si tu te trompes, tu peux réessayer.";
+  if(st.part==="Partie 1") return "On commence. Une étape à la fois.";
+  if(st.part==="Partie 2") return "Regarde le dessin. Suis les numéros dans l'ordre.";
+  if(st.part==="Partie 3") return "Voici ce qu'il faut retenir.";
+  if(st.part==="Partie 5") return "Compare tranquillement avec tes réponses.";
+  return "Encore une petite étape.";
+}
+
+// ================= Cours finis et jardin =================
+function isFinished(c){ return !!(c&&c.id&&lsGet("fini:"+c.id)); }
+function markFinished(c){ if(c&&c.id&&!isFinished(c)) lsSet("fini:"+c.id,String(Date.now())); }
+function stepOf(c){ return parseInt(lsGet("etape:"+c.id)||"0",10)||0; }
+function nextCourse(){
+  const todo=courses.filter(c=>!isFinished(c));
+  if(!todo.length) return null;
+  const started=todo.filter(c=>stepOf(c)>0);
+  if(started.length) return started[0];
+  // le plus ancien cours pas encore commencé : on suit l'ordre de création
+  return todo.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0))[0];
+}
+function gardenSvg(done){
+  const perRow=8, rows=Math.max(1,Math.ceil(done.length/perRow)), W=320, rowH=58, H=24+rows*rowH;
+  const s=document.createElementNS(SVGNS,"svg"); s.setAttribute("viewBox",`0 0 ${W} ${H}`); s.setAttribute("role","img");
+  s.setAttribute("aria-label", done.length?`Ton jardin a ${done.length} fleur${done.length>1?"s":""}.`:"Ton jardin attend sa première fleur.");
+  let g=`<rect width="${W}" height="${H}" fill="var(--sky)"/>`;
+  for(let r=0;r<rows;r++){ const y=24+r*rowH+rowH-10; g+=`<rect x="0" y="${y}" width="${W}" height="${H-y}" fill="var(--land)"/>`; }
+  if(!done.length){
+    const y=24+rowH-10;
+    g+=`<path d="M160 ${y}v-14" stroke="var(--plant)" stroke-width="3" stroke-linecap="round"/><path d="M160 ${y-10}c-8 0-11-6-11-9 6 0 11 3 11 9zM160 ${y-12}c8 0 11-6 11-9-6 0-11 3-11 9z" fill="var(--plant)"/><ellipse cx="160" cy="${y+3}" rx="12" ry="3" fill="var(--soil)"/>`;
+  }
+  done.forEach((c,i)=>{
+    const r=Math.floor(i/perRow), col=i%perRow, x=22+col*(W-44)/(perRow-1), y=24+r*rowH+rowH-10;
+    const k=matInfo(c.matiere)[0], h=26+(hashStr(c.id)%10);
+    g+=`<path d="M${x} ${y}v-${h}" stroke="var(--plant)" stroke-width="3" stroke-linecap="round"/><path d="M${x} ${y-8}c-7 0-10-5-10-8 5 0 10 3 10 8z" fill="var(--plant)"/>`;
+    const cy=y-h;
+    for(let p=0;p<5;p++){ const a=p*72*Math.PI/180; g+=`<circle cx="${(x+Math.cos(a)*7).toFixed(1)}" cy="${(cy+Math.sin(a)*7).toFixed(1)}" r="6" fill="var(--m-${k})" stroke="var(--line)" stroke-width="1"/>`; }
+    g+=`<circle cx="${x}" cy="${cy}" r="4.5" fill="var(--sun)"/>`;
+  });
+  s.innerHTML=g; return s;
+}
+function gardenPanel(){
+  const done=courses.filter(isFinished).sort((a,b)=>(+lsGet("fini:"+a.id))-(+lsGet("fini:"+b.id)));
+  const n=done.length;
+  return el("section",{class:"panel garden"},
+    el("h3",{text:"Mon jardin"}),
+    el("div",{class:"drawing"}, gardenSvg(done)),
+    el("p",{class:"note",text: n ? `${n} fleur${n>1?"s":""}. Une fleur pousse pour chaque cours fini.` : "Finis un cours pour faire pousser ta première fleur."}));
+}
+
 // ================= Constantes de l'agent =================
 const MATIERES=["Français","Mathématiques","Histoire-Géographie","Enseignement moral et civique","Sciences et technologie","Anglais","Autre langue vivante","Arts plastiques","Éducation musicale","EPS"];
 const PRINCIPES_ORIGINE=`Tu es un assistant pédagogique spécialisé dans l'adaptation de cours et de devoirs pour un élève de 6e présentant un trouble du spectre de l'autisme (TSA) et un TDAH.
@@ -471,6 +587,7 @@ let db=null, user=null, sample=null, isOwner=false, imagesOk=null;
 let courses=[], loaded=false, loadError="";
 let agent={...AGENT_DEFAUT}, agentVersion=null;
 let retours=[];
+let prenom=lsGet("prenom")||"";
 let currentMatiere=lsGet("matiere")||"Toutes";
 let route="home", routeId="";
 let adminState="locked", adminTab="nouveau";
@@ -521,16 +638,34 @@ function renderHome(v){
     v.append(el("div",{class:"empty"}, el("p",{text:"Il n'y a pas encore de cours."}), el("p",{text:"Le parent crée les cours dans l'Espace parent. Ils apparaîtront ici, rangés par matière."})));
     return;
   }
+  // 1. Bonjour et prochain cours
+  const nx=nextCourse();
+  const hello=el("div",{class:"hello"}, comfort.mascotte?owlSvg():null, el("div",null,
+    el("h2",{text: prenom?`Bonjour ${prenom} !`:"Bonjour !"}),
+    el("p",{class:"note",text: nx?"Voici ton prochain cours.":"Tu as fini tous tes cours. Bravo !"})));
+  if(comfort.mascotte){ const s=hello.querySelector("svg"); s.style.cssText="width:64px;height:64px;flex:none"; }
+  v.append(hello);
+  if(nx){
+    const st=stepOf(nx), total=buildSteps(nx).length;
+    v.append(el("div",{class:"next"}, matIcon(nx.matiere),
+      el("div",{class:"grow"}, el("p",{class:"part",text:S(nx.matiere)}), el("h3",{text:S(nx.titre)||"Cours sans titre"}),
+        el("p",{class:"meta",text: st>0?`Tu en es à l'étape ${Math.min(st+1,total)} sur ${total}.`:`Environ ${totalMinutes(nx)} minutes. Tu peux le faire en plusieurs fois.`})),
+      el("a",{class:"btn primary big",href:"#cours-"+nx.id}, st>0?"Continuer":"Commencer")));
+  }
+  // 2. Le jardin
+  v.append(gardenPanel());
+  // 3. Tous les cours, par matière
+  v.append(el("h2",{text:"Tous mes cours"}));
   const tabs=el("div",{class:"tabs",role:"group","aria-label":"Choisir une matière"});
-  ["Toutes",...mats].forEach(m=>tabs.append(el("button",{class:"tab",type:"button","aria-pressed":String(m===currentMatiere),onclick:()=>{currentMatiere=m;lsSet("matiere",m);render();}}, m, el("span",{class:"n",text:"("+(m==="Toutes"?courses.length:counts[m])+")"}))));
+  ["Toutes",...mats].forEach(m=>tabs.append(el("button",{class:"tab",type:"button","aria-pressed":String(m===currentMatiere),onclick:()=>{currentMatiere=m;lsSet("matiere",m);render();}}, m==="Toutes"?null:matIcon(m,true), m, el("span",{class:"n",text:"("+(m==="Toutes"?courses.length:counts[m])+")"}))));
   v.append(tabs);
-  const list=el("div",{class:"list"});
+  const list=el("div",{class:"cards"});
   courses.filter(c=>currentMatiere==="Toutes"||c.matiere===currentMatiere).forEach(c=>{
     const ex=A(c.exercices); const n=ex.filter((_,i)=>exDone(c,i)).length;
-    list.append(el("a",{class:"item",href:"#cours-"+c.id},
-      el("div",null, el("h3",{text:S(c.titre)||"Cours sans titre"}),
-        el("div",{class:"meta",text:[c.matiere, `environ ${totalMinutes(c)} min`, ex.length?`${n} exercice${n>1?"s":""} fini${n>1?"s":""} sur ${ex.length}`:null].filter(Boolean).join(" · ")})),
-      el("div",{class:"row"}, c.exemple?el("span",{class:"badge warn",text:"Exemple"}):null, isNew(c)&&!c.exemple?el("span",{class:"badge",text:"Nouveau"}):null)));
+    list.append(el("a",{class:"card",href:"#cours-"+c.id}, matIcon(c.matiere),
+      el("div",{class:"grow"}, el("h3",{text:S(c.titre)||"Cours sans titre"}),
+        el("div",{class:"meta",text:[c.matiere, `environ ${totalMinutes(c)} min`, ex.length?`${n} exercice${n>1?"s":""} sur ${ex.length}`:null].filter(Boolean).join(" · ")}),
+        el("div",{class:"row"}, isFinished(c)?el("span",{class:"badge good",text:"Fini"}):null, c.exemple?el("span",{class:"badge warn",text:"Exemple"}):null, isNew(c)&&!c.exemple?el("span",{class:"badge",text:"Nouveau"}):null))));
   });
   v.append(list);
 }
@@ -677,7 +812,7 @@ function finBody(c){
   [["facile","Facile"],["moyen","Moyen"],["difficile","Difficile"]].forEach(([v,t])=>{
     const b=el("button",{class:"choice",type:"button"},t);
     b.addEventListener("click",async()=>{
-      [...box.children].forEach(x=>x.classList.remove("sel")); b.classList.add("sel");
+      [...box.children].forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); markFinished(c);
       const data={coursId:S(c.id), titre:S(c.titre), matiere:S(c.matiere), ressenti:v, minutes:minutesSpent(), exercicesFinis:n, exercicesTotal:ex.length, essaisRates:session?session.errors:0, date:Date.now()};
       status.textContent="Envoi…";
       try{ if(!db||!c.id) throw new Error("hors ligne"); await db.collection("retours").add(data); status.textContent="Merci ! Ton avis est envoyé."; if(session) session.sent=true; }
@@ -700,7 +835,7 @@ function renderCourse(v){
   v.append(top);
   if(!c){ v.append(el("div",{class:"empty",text:"Ce cours n'existe plus. Il a peut-être été supprimé."})); return; }
   ensureSession(c.id);
-  v.append(el("div",null, el("p",{class:"part",text:c.matiere+(c.exemple?" · cours d'exemple":"")}), el("h2",{style:"font-size:1.5rem",text:S(c.titre)})));
+  v.append(el("div",{class:"row",style:"flex-wrap:nowrap"}, matIcon(c.matiere), el("div",null, el("p",{class:"part",text:c.matiere+(c.exemple?" · cours d'exemple":"")}), el("h2",{style:"font-size:1.5rem",text:S(c.titre)}))));
   renderCourseContent(v,c,{parent:false});
 }
 
@@ -714,6 +849,8 @@ function renderCourseContent(v,c,opts){
     const st=steps[i];
     const pct=Math.round(((i+1)/steps.length)*100);
     v.append(el("div",{class:"progress"}, el("div",{class:"meta",text:`Étape ${i+1} sur ${steps.length}`}), el("div",{class:"bar",role:"progressbar","aria-valuemin":"1","aria-valuemax":String(steps.length),"aria-valuenow":String(i+1),"aria-label":"Progression"}, el("i",{style:`width:${pct}%`}))));
+    if(st.fin) markFinished(c);
+    const mm=mascot(mascotMsg(st)); if(mm) v.append(mm);
     const sp=speakBtn(()=>txt(st.title, st.speech()));
     v.append(el("section",{class:"panel","aria-labelledby":"step-title"},
       el("div",{class:"head-row"}, el("div",null, el("p",{class:"part",text:st.part}), el("h2",{id:"step-title",text:st.title})), sp),
@@ -728,6 +865,7 @@ function renderCourseContent(v,c,opts){
   // Vue complète
   steps.forEach(st=>{
     if(st.fin && isPreview) return;
+    if(st.fin && comfort.mascotte) v.append(mascot("Quand tu as fini, choisis comment c'était. Une fleur poussera dans ton jardin."));
     if(st.part==="Partie 5"){
       const box=el("div",{hidden:true,style:"display:flex;flex-direction:column;gap:12px"}, ...st.body());
       const b=el("button",{class:"btn",type:"button",onclick:()=>{ box.hidden=!box.hidden; b.textContent=box.hidden?"Afficher les corrigés":"Cacher les corrigés"; }},"Afficher les corrigés");
@@ -931,7 +1069,22 @@ async function importCourses(file,msg){
   }catch(e){ msg.textContent="Ce fichier n'est pas un export de cours valide."; }
 }
 
+function prenomPanel(){
+  const msg=el("p",{class:"note",role:"status"});
+  const inp=el("input",{type:"text",id:"s-prenom",autocomplete:"off",maxlength:"30"}); inp.value=prenom;
+  const form=el("form",{class:"panel"}, el("h3",{text:"Prénom de ton enfant"}),
+    el("p",{class:"note",text:"L'accueil dira « Bonjour » avec ce prénom. Laisse vide pour afficher seulement « Bonjour ! »."}),
+    el("label",{class:"f",for:"s-prenom"},"Prénom",inp),
+    el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit"},"Enregistrer")), msg);
+  form.addEventListener("submit",async(ev)=>{ ev.preventDefault();
+    const val=inp.value.trim().slice(0,30); prenom=val; lsSet("prenom",val||null);
+    try{ await db.doc("profil/enfant").set({prenom:val, updatedAt:Date.now()}); msg.textContent="Enregistré."; }
+    catch(e){ msg.textContent="Enregistré sur cet appareil seulement."; }
+  });
+  return form;
+}
 function renderSuivi(v){
+  v.append(prenomPanel());
   const feelTxt={facile:"Facile",moyen:"Moyen",difficile:"Difficile"};
   const rp=el("section",{class:"panel"}, el("h3",{text:"Retours de l'enfant"}));
   if(!retours.length) rp.append(el("p",{class:"note",text:"Pas encore de retour. À la fin d'un cours, l'enfant choisit Facile, Moyen ou Difficile."}));
@@ -1129,6 +1282,7 @@ const timer=setTimeout(()=>{ if(!loaded){ loadError="Les cours ne se chargent pa
   if(IS_APP) restoreGeneration();
   if(adminState==="unlocked") await loadAdminData();
   if(db){
+    db.doc("profil/enfant").onSnapshot(s=>{ const p=s.exists?S((s.data()||{}).prenom).trim():""; if(s.exists&&p!==prenom){ prenom=p; lsSet("prenom",p||null); if(route==="home") render(); } },()=>{});
     db.collection("cours").onSnapshot(snap=>{
       clearTimeout(timer);
       courses=snap.docs.map(d=>({id:d.id,...(d.data()||{})})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));

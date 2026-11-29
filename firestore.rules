@@ -16,6 +16,11 @@ service cloud.firestore {
       allow create: if request.auth != null;
       allow read, update, delete: if estParent();
     }
+    // Le prénom de l'enfant (accueil « Bonjour ») : tout téléphone connecté le lit, seul le parent le change.
+    match /profil/{id} {
+      allow read: if request.auth != null;
+      allow write: if estParent();
+    }
     // Les réglages de l'agent : seulement le parent.
     match /config/{id} {
       allow read, write: if estParent();

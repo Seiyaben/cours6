@@ -160,7 +160,7 @@ class SyncedStore(private val context: Context, private val onChange: () -> Unit
 
     init { config()?.let { api = FirebaseApi(it, tokensFile) } }
 
-    private fun shared(path: String) = path.startsWith("cours/") || path.startsWith("retours/") || path == "config/agent"
+    private fun shared(path: String) = path.startsWith("cours/") || path.startsWith("retours/") || path == "config/agent" || path.startsWith("profil/")
     fun config(): SyncConfig? = SyncConfig.from(runCatching { JSONObject(cfgFile.readText()) }.getOrNull())
 
     // ---------- Store ----------
@@ -240,6 +240,8 @@ class SyncedStore(private val context: Context, private val onChange: () -> Unit
                 } catch (e: Exception) {
                     // Un lecteur (téléphone de l'enfant) ne peut pas modifier les cours : on abandonne ces changements-là.
                     if (e is SyncError && !a.isParent && !o.getString("path").startsWith("retours/")) continue
+                    // Le prénom (profil/) demande les nouvelles règles Firebase : s'il est refusé, on n'insiste pas.
+                    if (e is SyncError && o.getString("path").startsWith("profil/")) continue
                     failed = true; left.put(o); lastError = e.message
                 }
             }
@@ -251,6 +253,8 @@ class SyncedStore(private val context: Context, private val onChange: () -> Unit
             val before = local.list("cours").let { r -> (0 until r.length()).map { r.getJSONObject(it).getString("id") }.toSet() }
             mirror("cours", remoteCours)
             announceNew(remoteCours, before)
+            // Le prénom de l'enfant, affiché sur l'accueil (ignoré si les règles Firebase ne l'autorisent pas encore).
+            runCatching { a.get("profil/enfant") }.getOrNull()?.let { local.set("profil/enfant", it) }
             if (a.isParent) {
                 mirror("retours", a.list("retours"))
                 a.get("config/agent")?.let { local.set("config/agent", it) }

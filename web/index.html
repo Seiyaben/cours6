@@ -1585,19 +1585,23 @@ function renderCorrectionBody(v,d){
 }
 
 // ================= Nouveau devoir : version adaptée d'un devoir à faire =================
-let ndBusy=false, ndMsg="", ndErr="";
+let ndBusy=false, ndMsg="", ndErr="", ndMode="ecole";
 function ndPrompt(d){
   return `${majPrincipes(agent.principes)||PRINCIPES_ORIGINE}
 ${S(agent.consignesPlus).trim()?"\nConsignes en plus du parent :\n"+agent.consignesPlus+"\n":""}
-TA MISSION ICI : l'enfant a un devoir à faire à la maison (photos jointes : l'énoncé donné par l'école). Crée une version adaptée de CE devoir.
+${d.invente?`TA MISSION ICI : le parent veut un devoir d'entraînement pour la maison, sans feuille de l'école. Crée toi-même ${d.nb} exercices sur la notion indiquée, au niveau du programme de 6e.
+- Niveau demandé : ${d.niveau}. Commence par un exercice facile avec un exemple résolu dans la consigne, puis monte doucement.
+- Exercices concrets, tirés de la vie de tous les jours d'un enfant de 12 ans. Une seule tâche par exercice.
+- Mets "consigne_origine" à chaîne vide. Écris une consigne en phrases courtes et littérales, découpe le travail en 2 à 4 étapes avec un temps estimé, donne une aide (un indice qui ne donne pas la réponse).
+- Si tu n'es pas sûr que la notion est au programme de 6e, dis-le dans "incertitudes".`:`TA MISSION ICI : l'enfant a un devoir à faire à la maison (photos jointes : l'énoncé donné par l'école). Crée une version adaptée de CE devoir.
 - Garde exactement les mêmes exercices et questions que l'école, dans le même ordre. N'en invente pas d'autres et n'en supprime pas.
-- Pour chaque exercice : recopie la consigne d'origine, puis réécris-la en phrases courtes et littérales, découpe le travail en 2 à 4 étapes avec un temps estimé, donne une aide (un indice qui ne donne pas la réponse).
+- Pour chaque exercice : recopie la consigne d'origine, puis réécris-la en phrases courtes et littérales, découpe le travail en 2 à 4 étapes avec un temps estimé, donne une aide (un indice qui ne donne pas la réponse).`}
 - La résolution complète (réponse + explication + étapes) est donnée à part, dans "resolution" : l'enfant ne la verra que s'il l'ouvre.
 - Si une partie de la photo est illisible, dis-le dans "incertitudes" au lieu de deviner.
 - Annonce clairement si la façon de répondre change d'un exercice à l'autre.
 
 Matière : ${d.matiere}
-${d.titre?"Devoir : "+d.titre+"\n":""}${d.pour?"À rendre : "+d.pour+"\n":""}${d.notes?"Remarques du parent : "+d.notes+"\n":""}${d.source?"Texte du devoir ou de la leçon :\n\"\"\"\n"+d.source+"\n\"\"\"\n":""}
+${d.titre?(d.invente?"Notion à travailler : ":"Devoir : ")+d.titre+"\n":""}${d.pour?"À rendre : "+d.pour+"\n":""}${d.notes?"Remarques du parent : "+d.notes+"\n":""}${d.source?"Texte du devoir ou de la leçon :\n\"\"\"\n"+d.source+"\n\"\"\"\n":""}
 FORMAT DE SORTIE OBLIGATOIRE : réponds uniquement avec un objet JSON valide, sans texte avant ni après, sans balises de code. Pas de Markdown dans les valeurs. Structure :
 {
 "titre": "titre court du devoir",
@@ -1620,7 +1624,7 @@ async function finishNd(meta,res){
   let c;
   try{ c=parseJsonObj(res.text); if(!A(c.exercices).length) throw new Error("Devoir incomplet"); }
   catch(e){ if(res.truncated) throw {code:"budget",message:`Le devoir a été coupé : il a atteint le plafond de coût (${(Number(agent.maxEuros)||0.30).toFixed(2).replace(".",",")} €). Augmente le plafond dans Réglages de l'agent.`}; throw e; }
-  const id=await addBrouillon("adapte", {...c, adapte:true, matiere:meta.matiere, notes:meta.notes||""}, A(meta.messages).concat([{role:"assistant",content:S(res.text)}]), typeof res.coutEuros==="number"?res.coutEuros:0);
+  const id=await addBrouillon("adapte", {...c, adapte:true, invente:!!meta.invente, matiere:meta.matiere, notes:meta.notes||""}, A(meta.messages).concat([{role:"assistant",content:S(res.text)}]), typeof res.coutEuros==="number"?res.coutEuros:0);
   lsSet("devoir-meta",null);
   if(IS_APP){ try{ Android.clearGeneration(); }catch(_){} }
   return id;
@@ -1629,7 +1633,7 @@ async function createNd(d){
   if(!sample){ ndErr="La connexion à Claude n'est pas disponible ici."; render(); return; }
   ndBusy=true; ndErr=""; ndMsg="Claude lit le devoir… (environ 1 à 2 minutes)"; render();
   const messages=[{role:"user",content:ndPrompt(d)}];
-  const meta={type:"adapte", matiere:d.matiere, notes:d.notes};
+  const meta={type:"adapte", matiere:d.matiere, notes:d.notes, invente:!!d.invente};
   if(IS_APP){ lsSet("brouillon-meta",null); lsSet("devoir-meta",JSON.stringify(meta)); }
   try{
     const opts={modelTier:"complex",cache:false,kind:"nouveau-devoir",maxEuros:Number(agent.maxEuros)||0.30,onText:({text})=>{ ndMsg=`Claude prépare le devoir… (${text.length} caractères)`; const n=$("#nd-status"); if(n) n.textContent=ndMsg; }};
@@ -1641,6 +1645,10 @@ async function createNd(d){
   ndBusy=false; ndMsg=""; render();
 }
 function renderNouveauDevoir(v){
+  const modes=el("div",{class:"row",role:"group","aria-label":"Type de devoir"},
+    [["ecole","Adapter un devoir de l'école"],["claude","Créer un devoir avec Claude (sans photo)"]].map(([k,t])=>el("button",{type:"button",class:"btn"+(ndMode===k?" primary":""),"aria-pressed":String(ndMode===k),onclick:()=>{ ndMode=k; ndErr=""; render(); }},t)));
+  v.append(el("section",{class:"panel"}, el("h3",{text:"Quel devoir ?"}), modes));
+  if(ndMode==="claude") return renderDevoirClaude(v);
   const sel=el("select",{id:"n-mat"}, [...MATIERES,"Autre"].map(m=>el("option",{value:m,text:m})));
   const tit=el("input",{type:"text",id:"n-tit",placeholder:"Facultatif. Exemple : exercices 3 et 4 page 52"});
   const pour=el("input",{type:"text",id:"n-pour",placeholder:"Facultatif. Exemple : jeudi"});
@@ -1651,7 +1659,7 @@ function renderNouveauDevoir(v){
     el("ol",null, el("li",{text:"Prends en photo le devoir à faire (l'énoncé donné par l'école)."}),
       el("li",{text:"Claude crée une version adaptée : mêmes exercices, consignes simplifiées, étapes, aide."}),
       el("li",{text:"La résolution de chaque exercice est cachée. Ton enfant ne la voit que s'il l'ouvre."}),
-      el("li",{text:"Le devoir apparaît dans « Mes devoirs »."})),
+      el("li",{text:"Le devoir arrive dans « À valider ». Tu le relis avant de le publier."})),
     el("div",{class:"grid2"}, el("label",{class:"f",for:"n-mat"},"Matière",sel), el("label",{class:"f",for:"n-tit"},"Devoir",tit)),
     el("label",{class:"f",for:"n-pour"},"À rendre pour",pour),
     imagesOk?el("label",{class:"f",for:"n-img"},`Photos du devoir (${maxImages} au maximum)`,files):null,
@@ -1664,6 +1672,30 @@ function renderNouveauDevoir(v){
     const imgs=[...(files.files||[])].slice(0,maxImages);
     if(!imgs.length&&!src.value.trim()){ ndErr="Ajoute une photo du devoir ou colle son énoncé."; render(); return; }
     createNd({matiere:sel.value, titre:tit.value.trim(), pour:pour.value.trim(), source:src.value.trim(), notes:notes.value.trim(), images:imgs});
+  });
+  v.append(form);
+}
+function renderDevoirClaude(v){
+  const sel=el("select",{id:"c-mat"}, [...MATIERES,"Autre"].map(m=>el("option",{value:m,text:m})));
+  const notion=el("input",{type:"text",id:"c-notion",placeholder:"Exemple : additionner des fractions, le passé composé, les reliefs"});
+  const nb=el("select",{id:"c-nb"}, [2,3,4,5,6].map(n=>el("option",{value:n,text:n+" exercices"}))); nb.value=String(Math.min(6,Math.max(2,parseInt(agent.nbExercices,10)||4)));
+  const niv=el("select",{id:"c-niv"}, ["facile, pour reprendre confiance","moyen, comme en classe","un peu plus difficile, pour s'entraîner"].map(t=>el("option",{value:t,text:t[0].toUpperCase()+t.slice(1)}))); niv.value="moyen, comme en classe";
+  const src=el("textarea",{id:"c-src",style:"min-height:70px",placeholder:"Facultatif. Colle la leçon ou décris ce qui a été vu en classe."});
+  const notes=el("textarea",{id:"c-notes",style:"min-height:70px",placeholder:"Facultatif. Exemple : il aime le foot ; il bloque sur les problèmes."});
+  const form=el("form",{class:"panel"}, el("h3",{text:"Créer un devoir avec Claude"}),
+    el("ol",null, el("li",{text:"Indique la matière et la notion à travailler."}),
+      el("li",{text:"Claude invente des exercices adaptés : consignes simples, étapes, aide."}),
+      el("li",{text:"La résolution de chaque exercice est cachée. Ton enfant ne la voit que s'il l'ouvre."}),
+      el("li",{text:"Le devoir arrive dans « À valider ». Tu le relis avant de le publier."})),
+    el("div",{class:"grid2"}, el("label",{class:"f",for:"c-mat"},"Matière",sel), el("label",{class:"f",for:"c-notion"},"Notion à travailler",notion)),
+    el("div",{class:"grid2"}, el("label",{class:"f",for:"c-nb"},"Nombre d'exercices",nb), el("label",{class:"f",for:"c-niv"},"Niveau",niv)),
+    el("label",{class:"f",for:"c-src"},"Ce qui a été vu en classe",src),
+    el("label",{class:"f",for:"c-notes"},"Remarques",notes),
+    el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit",disabled:ndBusy},"Créer le devoir avec Claude"), el("span",{class:"meta",id:"nd-status",role:"status",text:ndMsg})),
+    ndErr?el("div",{class:"err",text:ndErr}):null);
+  form.addEventListener("submit",(ev)=>{ ev.preventDefault(); if(ndBusy) return;
+    if(!notion.value.trim()){ ndErr="Indique la notion à travailler."; render(); return; }
+    createNd({invente:true, matiere:sel.value, titre:notion.value.trim(), nb:parseInt(nb.value,10), niveau:niv.value, pour:"", source:src.value.trim(), notes:notes.value.trim(), images:[]});
   });
   v.append(form);
 }

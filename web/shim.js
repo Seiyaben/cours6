@@ -87,6 +87,7 @@
     // Projet Firebase de la famille, pré-rempli (une clé web Firebase n'est pas secrète : la protection vient des règles Firestore).
     defaults: { projectId: "cours6-a8048", webKey: "AIzaSyDcqltHUSQuREmICe3wkvwLF4XD1OaYwl8" }
   };
-  const caps = { db, user, sample, tts };
+  // Pas de « sample » : l'application ne crée plus de cours (tout se crée sur la page web).
+  const caps = { db, user, tts };
   window.claude = { use: async(name)=> (B && caps[name]) || null };
 })();

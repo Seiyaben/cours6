@@ -640,7 +640,9 @@ let devoirs=[], devBusy=false, devMsg="", devErr="";
 let prenom=lsGet("prenom")||"";
 let currentMatiere=lsGet("matiere")||"Toutes";
 let route="home", routeId="";
-let adminState="locked", adminTab="nouveau";
+let adminState="locked", adminTab=IS_APP?"suivi":"nouveau";
+// Dans l'application Android, on ne crée plus rien (choix du parent, 30/11/2026) : les cours et devoirs viennent de la page web, par import ou par Firebase.
+const CAN_CREATE=!IS_APP;
 let draft=null, genBusy=false, genMsg="", genErr="";
 let confirmDelete="";
 let mode=lsGet("mode")||"etape"; // etape | complet
@@ -969,8 +971,9 @@ function renderAdmin(v){
   if(adminState==="setup"||adminState==="locked") return renderLogin(v);
   v.append(el("div",{class:"row"},
     el("div",{class:"subnav",role:"group","aria-label":"Sections de l'Espace parent"},
-      [["nouveau","Nouveau cours"],["devoir","Nouveau devoir"],["lot","Plusieurs cours"],["agent","Réglages de l'agent"],["suivi","Cours et retours"]].map(([k,t])=>el("button",{class:"tab",type:"button","aria-pressed":String(adminTab===k),onclick:()=>{adminTab=k;render();}},t))),
+      (CAN_CREATE?[["nouveau","Nouveau cours"],["devoir","Nouveau devoir"],["lot","Plusieurs cours"],["agent","Réglages de l'agent"],["suivi","Cours et retours"]]:[["suivi","Cours, devoirs et partage"]]).map(([k,t])=>el("button",{class:"tab",type:"button","aria-pressed":String(adminTab===k),onclick:()=>{adminTab=k;render();}},t))),
     el("button",{class:"btn",type:"button",onclick:()=>{ssSet("unlocked",null);adminState="locked";draft=null;render();}},"Verrouiller")));
+  if(!CAN_CREATE){ adminTab="suivi"; v.append(el("p",{class:"note",text:"Les cours et les devoirs se créent sur la page web. Ici, tu les importes ou tu les reçois par le partage."})); return renderSuivi(v); }
   if(adminTab==="devoir") return renderNouveauDevoir(v);
   if(adminTab==="lot") return renderLot(v);
   if(adminTab==="agent") return renderAgent(v);
@@ -1123,7 +1126,7 @@ function syncPanel(){
 
 // ---------- Export / import des cours ----------
 async function exportCourses(msg){
-  const data=JSON.stringify({format:"cours-6e",version:1,exporte:Date.now(),cours:courses.map(({id,...c})=>({id,...c}))});
+  const data=JSON.stringify({format:"cours-6e",version:1,exporte:Date.now(),cours:courses.map(({id,...c})=>({id,...c})),devoirs:devoirs.map(({id,...d})=>({id,...d}))});
   const name="cours-6e-"+new Date().toISOString().slice(0,10)+".json";
   try{
     if(IS_APP){ Android.saveFile(name,data); msg.textContent="Choisis où enregistrer le fichier."; return; }
@@ -1159,16 +1162,22 @@ async function importCourses(file,msg){
   try{
     const o=JSON.parse(await file.text());
     if(o&&o.format==="agent-6e") return importAgent(o,msg);
-    const list=A(o&&o.cours);
-    if(!list.length){ msg.textContent="Ce fichier ne contient pas de cours."; return; }
-    let added=0, skipped=0;
+    const list=A(o&&o.cours), devs=A(o&&o.devoirs);
+    if(!list.length&&!devs.length){ msg.textContent="Ce fichier ne contient pas de cours."; return; }
+    let added=0, skipped=0, addedD=0;
+    for(const d of devs){
+      if(!d||!(A(d.exercices).length||(d.correction&&A(d.correction.exercices).length))) continue;
+      const {id, ...data}=d;
+      if(devoirs.some(x=>x.createdAt===data.createdAt&&S(x.titre)===S(data.titre))) continue;
+      await db.collection("devoirs").add({...data, createdAt:data.createdAt||Date.now()}); addedD++;
+    }
     for(const c of list){
       if(!c||!A(c.resume).length){ skipped++; continue; }
       const {id, ...data}=c;
       if(courses.some(x=>x.titre===data.titre&&x.createdAt===data.createdAt)){ skipped++; continue; }
       await db.collection("cours").add({...data, createdAt:data.createdAt||Date.now()}); added++;
     }
-    msg.textContent=`${added} cours importé${added>1?"s":""}.`+(skipped?` ${skipped} déjà présent${skipped>1?"s":""} ou invalide${skipped>1?"s":""}.`:"");
+    msg.textContent=`${added} cours importé${added>1?"s":""}.`+(addedD?` ${addedD} devoir${addedD>1?"s":""} importé${addedD>1?"s":""}.`:"")+(skipped?` ${skipped} déjà présent${skipped>1?"s":""} ou invalide${skipped>1?"s":""}.`:"");
   }catch(e){ msg.textContent="Ce fichier n'est pas un export de cours valide."; }
 }
 
@@ -1216,7 +1225,7 @@ function renderSuivi(v){
   const imp=el("input",{type:"file",id:"f-import",accept:".json,application/json",hidden:true});
   imp.addEventListener("change",()=>{ if(imp.files&&imp.files[0]) importCourses(imp.files[0],exMsg); imp.value=""; });
   v.append(el("section",{class:"panel"}, el("h3",{text:"Partager les cours entre la page web et l'application"}),
-    el("p",{class:"note",text:"Exporte les cours dans un fichier, puis importe ce fichier de l'autre côté. Les cours déjà présents ne sont pas copiés deux fois."}),
+    el("p",{class:"note",text:"Exporte les cours et les devoirs dans un fichier, puis importe ce fichier de l'autre côté. Ce qui est déjà présent n'est pas copié deux fois."}),
     el("div",{class:"row"}, el("button",{class:"btn",type:"button",onclick:()=>exportCourses(exMsg)},"Exporter les cours"), el("button",{class:"btn",type:"button",onclick:()=>imp.click()},"Importer un fichier"), imp), exMsg));
   v.append(el("div",{class:"row"}, el("button",{class:"btn",type:"button",onclick:()=>{changingPwd=true;adminState="setup";render();}},"Changer le mot de passe")));
   v.append(el("p",{class:"note",text: IS_APP ? "Le mot de passe protège l'Espace parent sur ce téléphone. Avec le partage, seul le compte parent Firebase peut modifier les cours." : "Le mot de passe est une protection légère. La vraie protection : seul le propriétaire de la page (ton compte Claude) peut enregistrer des cours ou changer les réglages."}));
@@ -1360,7 +1369,7 @@ function devBilan(d){
 function renderDevoirs(v){
   v.append(mainNav("devoirs"));
   v.append(el("div",{class:"row",style:"justify-content:space-between"}, el("h2",{text:"Mes devoirs"}),
-    el("a",{class:"btn primary",href:"#devoir-nouveau"},"Corriger un devoir")));
+    CAN_CREATE?el("a",{class:"btn primary",href:"#devoir-nouveau"},"Corriger un devoir"):null));
   if(!loaded){ v.append(el("p",{class:"note",text:"Chargement…"})); return; }
   if(!devoirs.length){
     v.append(el("div",{class:"empty"}, el("p",{text:"Il n'y a pas encore de devoir."}), el("p",{text:"Le parent ajoute les devoirs à faire dans l'Espace parent, ou fait corriger un devoir fini."})));
@@ -1470,7 +1479,7 @@ function renderDevoirForm(v){
 }
 let confirmDevDelete=false;
 function renderDevoir(v){
-  if(routeId==="nouveau") return renderDevoirForm(v);
+  if(routeId==="nouveau"){ if(!CAN_CREATE){ go("devoirs"); return; } return renderDevoirForm(v); }
   v.append(el("div",null, el("a",{class:"btn",href:"#devoirs"},"← Mes devoirs")));
   if(!loaded){ v.append(el("p",{class:"note",text:"Chargement…"})); return; }
   const d=devoirs.find(x=>x.id===routeId);

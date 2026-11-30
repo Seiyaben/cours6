@@ -106,6 +106,8 @@ class MainActivity : ComponentActivity() {
         }
 
         Examples.seedIfNeeded(this)
+        // L'application ne crée plus de cours : on efface la clé API Claude si elle avait été enregistrée.
+        runCatching { Secrets(this).apiKey = null }
         lateinit var b: Bridge
         val store = SyncedStore(this) { b.notifyChanged() }
         b = Bridge(this, webView, store, Secrets(this))

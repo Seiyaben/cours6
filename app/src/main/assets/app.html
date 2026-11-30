@@ -223,6 +223,18 @@ textarea.tall{min-height:320px;font-size:.92rem}
 .feel{display:flex;gap:10px;flex-wrap:wrap}
 .feel .choice{flex:1 1 140px;text-align:center;font-weight:700}
 [hidden]{display:none!important}
+.bd{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.bd-case{border:2px solid var(--muted);border-radius:12px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column}
+.bd-case .recit{background:var(--warn-soft);padding:6px 10px;font-size:.9rem;display:flex;gap:8px;align-items:baseline}
+.bd-img{position:relative}
+.bd-img > svg:first-child{display:block;width:100%;height:auto;background:var(--sky)}
+.bd-img > svg + svg{position:absolute;left:2%;bottom:0;width:30%;height:auto}
+.bulle.heros{background:var(--accent-soft)}
+.bulle.heros::before{background:var(--accent-soft)}
+.bd-case .bulles{display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px}
+.bulle{position:relative;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:6px 10px;font-size:.95rem}
+.bulle::before{content:"";position:absolute;top:-7px;left:18px;width:12px;height:12px;background:var(--surface);border-left:1.5px solid var(--line);border-top:1.5px solid var(--line);transform:rotate(45deg)}
+.bulle b{font-family:var(--font-head);font-weight:600}
 .mainnav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mainnav a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);text-decoration:none;font-family:var(--font-head);font-weight:600;font-size:1.05rem}
 .mainnav a[aria-current="page"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
@@ -463,6 +475,50 @@ const MAT_AUTRE=["autre",'<path d="M12 4l2.3 5 5.2.5-4 3.5 1.2 5.2L12 15.5 7.3 1
 function matInfo(m){ return MAT_INFO[m]||MAT_AUTRE; }
 function matIcon(m,small){ const [k,paths]=matInfo(m); return el("span",{class:"mat-ic"+(small?" sm":""),style:`background:var(--m-${k})`}, icon(paths)); }
 
+
+// ================= Héros des cours d'histoire-géo (personnage récurrent des mini BD) =================
+function dog(mood,o){ mood=mood+"_"+(++_mid); const furA=o.furA, furB=o.furB, ear=o.ear;
+return `<svg viewBox="0 0 120 120">${defs("d"+o.k+mood)}
+<defs><linearGradient id="db${o.k}${mood}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${furA}"/><stop offset="1" stop-color="${furB}"/></linearGradient></defs>
+<ellipse cx="60" cy="111" rx="32" ry="5" fill="url(#shd${o.k}${mood})"/>
+<path d="M84 92c10-4 16-14 14-24" stroke="${furB}" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M40 72c-6 14-4 32 20 34 24-2 26-20 20-34z" fill="url(#db${o.k}${mood})"/>
+<path d="M50 78c-2 10 2 22 10 22s12-12 10-22q-10 4-20 0z" fill="#f6ecdd"/>
+${o.scarf?`<path d="M40 70q20 10 40 0v7q-20 10-40 0z" fill="${o.scarf}"/><path d="M72 76l5 14-7-2z" fill="${o.scarf}"/>`:""}
+${o.medal?`<circle cx="60" cy="80" r="5" fill="#efd98f" stroke="#c9a874" stroke-width="1.5"/><path d="M58 78h4l-4 4h4" stroke="#8a6748" stroke-width="1" fill="none"/>`:""}
+<path d="M60 26c-20 0-30 14-30 30 0 16 13 24 30 24s30-8 30-24c0-16-10-30-30-30z" fill="url(#db${o.k}${mood})"/>
+${o.patch?`<path d="M66 34c10 0 18 8 18 18-6 2-14-2-18-8z" fill="${o.patch}"/>`:""}
+<path d="M34 34c-10 4-14 22-8 32 6 0 10-8 12-16z" fill="${ear}"/><path d="M86 34c10 4 14 22 8 32-6 0-10-8-12-16z" fill="${ear}"/>
+<path d="M60 52c-11 0-18 6-18 13 0 8 8 13 18 13s18-5 18-13c0-7-7-13-18-13z" fill="#f6ecdd"/>
+${eyes(48,72,48,6.5,mood,"#4a3424")}
+<ellipse cx="60" cy="60" rx="6" ry="4.2" fill="#2b2420"/><circle cx="58" cy="58.6" r="1.4" fill="#fff" opacity=".7"/>
+<path d="M60 64v3M54 68q6 5 12 0" stroke="#2b2420" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+${mood.startsWith("joy")?`<path d="M57 70q3 6 6 0z" fill="#e59a95"/>`:""}
+<circle cx="40" cy="60" r="4" fill="#eaa38f" opacity=".5"/><circle cx="80" cy="60" r="4" fill="#eaa38f" opacity=".5"/>
+${o.hat||""}
+${mood.startsWith("joy")?`<path d="M100 20l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#f3cf7c"/>`:(o.prop||"")}
+<path d="M44 106c0-4 3-6 6-6s6 2 6 6zM64 106c0-4 3-6 6-6s6 2 6 6z" fill="${furB}"/>
+</svg>`; }
+const A_={k:"a",furA:"#e2b07e",furB:"#c48f5e",ear:"#8a5d3b",patch:"#b07a4c",scarf:"#d99a8e",medal:true,
+ hat:`<path d="M34 28c6-14 46-14 52 0z" fill="#c9a874"/><path d="M27 29h66" stroke="#a88a5c" stroke-width="5" stroke-linecap="round"/><path d="M36 24h48" stroke="#8a6748" stroke-width="3"/>`,
+ prop:`<g transform="translate(92 70)"><path d="M0 0h14M0 22h14" stroke="#b89574" stroke-width="3" stroke-linecap="round"/><path d="M2 2q5 9 0 18h10q-5-9 0-18z" fill="#ddeef7" stroke="#b89574" stroke-width="1.5"/><path d="M4.5 17q2.5-3 5 0z" fill="#efd98f"/></g>`};
+const B_={k:"b",furA:"#f4ead9",furB:"#dcc9ad",ear:"#a9876a",patch:"#c9a98a",scarf:"#6aa9c9",
+ hat:`<path d="M38 30c4-12 40-12 44 0z" fill="#7a5c43"/><rect x="40" y="27" width="40" height="5" rx="2" fill="#6b4f39"/><g><circle cx="49" cy="29" r="6" fill="#ddeef7" stroke="#8a6748" stroke-width="2"/><circle cx="71" cy="29" r="6" fill="#ddeef7" stroke="#8a6748" stroke-width="2"/></g>`,
+ prop:`<g transform="translate(88 72) rotate(-10)"><rect width="22" height="26" rx="2" fill="#f3e6d1" stroke="#c9a874" stroke-width="1.5"/><path d="M4 8l5 4 4-6 5 8" stroke="#d99a8e" stroke-width="1.6" fill="none" stroke-dasharray="2 2"/></g>`};
+const C_={k:"c",furA:"#8b8f96",furB:"#6f737a",ear:"#4f535a",patch:"#a7abb2",scarf:"#8fb47a",
+ hat:"",
+ prop:`<g transform="translate(86 70)"><rect width="18" height="24" rx="4" fill="#b89574"/><rect x="2" y="-4" width="14" height="6" rx="3" fill="#8a6748"/><path d="M4 8h10M4 13h10" stroke="#f3e6d1" stroke-width="1.5"/></g>`};
+
+const HEROS={
+  filou:{nom:"Filou", desc:"Filou, un petit chien beagle explorateur du temps, avec un chapeau d'explorateur et un sablier pour voyager d'une époque à l'autre", draw:(m)=>dog(m,A_)},
+  biscotte:{nom:"Biscotte", desc:"Biscotte, une petite chienne aviatrice avec des lunettes de pilote et une carte, qui survole les pays et les siècles", draw:(m)=>dog(m,B_)},
+  gaston:{nom:"Gaston", desc:"Gaston, un petit chien gris reporter avec un carnet de notes, qui interroge les personnages", draw:(m)=>dog(m,C_)}
+};
+const HERO_MATIERES=["Histoire-Géographie"];
+function heroOf(matiere){ return HERO_MATIERES.includes(matiere) ? (HEROS[S(agent.heros)]||HEROS.filou) : null; }
+function heroSvg(h,joy){ const t=document.createElement("template"); t.innerHTML=h.draw(joy?"joy":"calm").trim(); const sv=t.content.firstChild; sv.setAttribute("aria-hidden","true"); return sv; }
+let courseHero=null; // héros du cours affiché (remplace le compagnon dans les cours d'histoire-géo)
+
 // ================= Compagnons (mascottes calmes, sans animation), choisis dans Confort =================
 let _mid=0;
 const defs=(id)=>`<defs>
@@ -531,6 +587,7 @@ function mascotSvg(joy){
   const sv=t.content.firstChild; sv.setAttribute("aria-hidden","true"); return sv;
 }
 function mascot(msg,joy){
+  if(courseHero&&hasMascot()) return el("div",{class:"mascot"}, heroSvg(courseHero,joy), el("div",{class:"bubble"}, el("span",{class:"meta",text:courseHero.nom+" : "}), msg));
   const c=COMPAGNONS[comfort.mascotte]; if(!c) return null;
   return el("div",{class:"mascot"}, mascotSvg(joy), el("div",{class:"bubble"}, el("span",{class:"meta",text:c[0]+" : "}), msg));
 }
@@ -615,10 +672,11 @@ Termine en proposant d'ajuster selon ce qui a fonctionné ou non pour l'enfant.`
 // Ancienne phrase d'ouverture, remplacée dans les consignes déjà enregistrées (demande du parent, 29/11/2026).
 const PHRASE_ANCIENNE="Tu t\'adresses à un parent. Réponds en français.", PHRASE_NOUVELLE="Tu t\'adresses à un enfant de 12 ans autiste et TDAH, adapte le langage pour simplifier. Réponds en français.";
 function majPrincipes(t){ return S(t).replace(PHRASE_ANCIENNE,PHRASE_NOUVELLE).replace("à l'enseignant, à l'AESH ou aux soignants","à l'enseignant ou aux soignants"); }
-const AGENT_DEFAUT={ principes:PRINCIPES_ORIGINE, consignesPlus:"", dessins:true, interactifs:true, nbExercices:4, pauseMin:5, guidage:"progressif", sections:[], maxEuros:0.30 };
+const AGENT_DEFAUT={ principes:PRINCIPES_ORIGINE, consignesPlus:"", dessins:true, interactifs:true, nbExercices:4, pauseMin:5, guidage:"progressif", sections:[], maxEuros:0.30, bd:"hg", heros:"filou" };
 const PALETTE="var(--sky) ciel, var(--sea) et var(--sea-deep) eau, var(--land) herbe, var(--mountain) montagne, var(--soil) terre, var(--plant) plantes, var(--sun) soleil, var(--cloud) et var(--cloud-shade) nuages, var(--rain) pluie, var(--vapor) vapeur, var(--snow) neige, var(--ice) glace, var(--wood) bois, var(--stone) pierre, var(--skin) peau, var(--red), var(--yellow), var(--purple), var(--fg) texte, var(--muted) texte secondaire, var(--surface) fond clair";
 
-function formatSpec(ag){
+function bdActive(ag,matiere){ const m=S(ag.bd)||"hg"; return m==="toutes" || (m==="hg" && matiere==="Histoire-Géographie"); }
+function formatSpec(ag,matiere){
   const n=Math.min(6,Math.max(2,parseInt(ag.nbExercices,10)||4));
   const guid = ag.guidage==="tres" ? "Les exercices restent très guidés : chaque exercice a des étapes détaillées et un indice." : ag.guidage==="autonome" ? "Monte vite vers l'autonomie : seul le premier exercice est très guidé." : "Les exercices vont du plus guidé au plus autonome.";
   const inter = ag.interactifs ? `Utilise des exercices interactifs autocorrigés quand c'est possible : "qcm", "relier", "ranger". Le dernier exercice peut être de type "libre" (réponse écrite sur le cahier).` : `Tous les exercices sont de type "libre".`;
@@ -637,7 +695,11 @@ function formatSpec(ag){
 "objectif": "objectif du jour en une phrase",
 "annonce": "changement de consigne ou d'organisation à annoncer, ou chaîne vide",
 "resume": ["5 lignes maximum, une idée par ligne"],
-${dessin}
+${dessin}${bdActive(ag,matiere)?`
+"bd": une mini bande dessinée qui raconte l'essentiel du cours comme une petite histoire, en 3 ou 4 cases, avec 1 ou 2 personnages simples (enfants, habitants de l'époque, explorateur...) :
+  {"titre": "titre de la BD", "cases": [ {"recit": "1 phrase courte de narrateur (où, quand)", "svg": "<svg viewBox='0 0 300 200' ...>dessin de la scène, personnages ronds et simples, décor léger, SANS texte ni bulle dans le dessin</svg>", "heros": "réplique du héros, 12 mots maximum", "bulles": [{"qui": "prénom du personnage", "texte": "réplique de 12 mots maximum"}]} ] }
+${heroOf(matiere)?`  LE HÉROS de toutes les BD de cette matière est ${heroOf(matiere).desc}. Il est présent dans chaque case : il participe à l'histoire (il visite l'époque ou le lieu, pose des questions aux personnages) ou il commente ce qui se passe pour aider l'enfant à comprendre. Sa réplique va dans "heros". Ne dessine PAS ${heroOf(matiere).nom} dans le SVG : l'application l'ajoute elle-même en bas à gauche, donc laisse vide le coin en bas à gauche du dessin (environ 90 x 90).
+`:""}  Règles de la BD : langage simple et littéral, pas d'humour à double sens, pas de violence. Chaque case = une seule idée, dans l'ordre chronologique. 1 à 2 bulles par case. Mêmes règles SVG et mêmes couleurs que les dessins ci-dessus (seulement les variables de couleur). Chaque dessin de case : 1500 caractères maximum.`:""}
 "schema": {"type": "tableau", "colonnes": ["..."], "lignes": [["..."]]} OU {"type": "liste", "elements": [{"texte": "...", "sous": ["..."]}]},
 "vocabulaire": [{"mot": "...", "definition": "définition simple et littérale"}],
 "essentiel": ["3 à 5 points"],
@@ -697,7 +759,7 @@ function minutesSpent(){ tick(); return Math.max(1,Math.round((session?session.m
 
 // ================= Rendu =================
 function render(){
-  clearTimers(); stopSpeak();
+  clearTimers(); stopSpeak(); courseHero=null;
   const v=$("#view"); v.replaceChildren();
   $("#btn-admin").textContent = route==="admin" ? "Retour aux cours" : "Espace parent";
   if(route!=="course") tick();
@@ -867,6 +929,14 @@ function buildSteps(c){
     S(c.annonce).trim()?el("div",{class:"notice",role:"note"}, el("strong",{text:"Attention, changement : "}), S(c.annonce)):null,
     el("ol",null, A(c.resume).slice(0,5).map(x=>el("li",{text:S(x)}))),
     el("p",{class:"note",text:`Durée du cours : environ ${totalMinutes(c)} minutes. Tu peux le faire en plusieurs fois.`})]});
+  if(c.bd&&A(c.bd.cases).length) steps.push({part:"Partie 2", title:S(c.bd.titre)||"La mini BD", speech:()=>txt(A(c.bd.cases).map((k,i)=>txt(`Case ${i+1}.`, k.recit, S(k.heros)&&heroOf(c.matiere)?`${heroOf(c.matiere).nom} dit : ${k.heros}`:null, A(k.bulles).map(b=>`${b.qui} dit : ${b.texte}`)))), body:()=>[
+    el("p",{class:"note",text:"Lis les cases dans l'ordre, de 1 à "+A(c.bd.cases).length+"."}),
+    el("div",{class:"bd"}, A(c.bd.cases).map((k,i)=>el("figure",{class:"bd-case",style:"margin:0"},
+      el("div",{class:"recit"}, el("span",{class:"num",text:String(i+1)}), S(k.recit)),
+      el("div",{class:"bd-img"}, cleanSvg(k.svg, "Case "+(i+1)), heroOf(c.matiere)?heroSvg(heroOf(c.matiere), i===A(c.bd.cases).length-1):null),
+      (A(k.bulles).length||S(k.heros))?el("div",{class:"bulles"},
+        S(k.heros)&&heroOf(c.matiere)?el("p",{class:"bulle heros"}, el("b",{text:heroOf(c.matiere).nom+" : "}), S(k.heros)):null,
+        A(k.bulles).map(b=>el("p",{class:"bulle"}, el("b",{text:S(b.qui)+" : "}), S(b.texte)))):null)))]});
   steps.push({part:"Partie 2", title:"Schéma", speech:()=>txt(A(c.illustration&&c.illustration.etapes).map((s,i)=>`${i+1}. ${s.titre}. ${s.texte}`)), body:()=>[...renderIllustration(c), renderSchema(c.schema)]});
   steps.push({part:"Partie 3", title:"L'essentiel à retenir", speech:()=>txt(A(c.essentiel), A(c.vocabulaire).map(w=>`${w.mot} : ${w.definition}`)), body:()=>[
     el("ol",null, A(c.essentiel).map(x=>el("li",{text:S(x)}))),
@@ -921,6 +991,7 @@ function renderCourse(v){
   v.append(top);
   if(!c){ v.append(el("div",{class:"empty",text:"Ce cours n'existe plus. Il a peut-être été supprimé."})); return; }
   ensureSession(c.id);
+  courseHero=heroOf(c.matiere);
   v.append(el("div",{class:"row",style:"flex-wrap:nowrap"}, matIcon(c.matiere), el("div",null, el("p",{class:"part",text:c.matiere+(c.exemple?" · cours d'exemple":"")}), el("h2",{style:"font-size:1.5rem",text:S(c.titre)}))));
   renderCourseContent(v,c,{parent:false});
 }
@@ -1042,6 +1113,7 @@ function renderAgent(v){
   const pr=el("textarea",{id:"a-principes",class:"tall"}); pr.value=majPrincipes(agent.principes)||PRINCIPES_ORIGINE;
   const plus=el("textarea",{id:"a-plus",placeholder:"Exemple : utilise des exemples avec le football. Évite les questions à piège. Écris les nombres en chiffres."}); plus.value=agent.consignesPlus||"";
   const cbD=el("input",{type:"checkbox",id:"a-dessins"}); cbD.checked=!!agent.dessins;
+  const bdSel=el("select",{id:"a-bd"}, [["hg","En histoire-géographie seulement"],["toutes","Dans toutes les matières"],["non","Jamais"]].map(([v,t])=>el("option",{value:v,text:t}))); bdSel.value=S(agent.bd)||"hg"; bdSel.addEventListener("change",()=>{agentDirty=true;});
   const cbI=el("input",{type:"checkbox",id:"a-inter"}); cbI.checked=!!agent.interactifs;
   const nb=el("select",{id:"a-nb"}, [2,3,4,5,6].map(n=>el("option",{value:n,text:n+" exercices"}))); nb.value=String(agent.nbExercices||4);
   const pa=el("select",{id:"a-pause"}, [2,3,5,10].map(n=>el("option",{value:n,text:n+" minutes"}))); pa.value=String(agent.pauseMin||5);
@@ -1066,6 +1138,7 @@ function renderAgent(v){
     el("label",{class:"f",for:"a-plus"},"Consignes en plus",plus),
     el("h3",{text:"Options"}),
     el("label",{class:"check",for:"a-dessins"},cbD,"Dessins illustrés (grand schéma numéroté + un petit dessin par étape)"),
+    el("label",{class:"f",for:"a-bd"},"Mini BD qui raconte le cours",bdSel),
     el("label",{class:"check",for:"a-inter"},cbI,"Exercices interactifs autocorrigés (choix, relier, ranger)"),
     el("div",{class:"grid2"}, el("label",{class:"f",for:"a-nb"},"Nombre d'exercices",nb), el("label",{class:"f",for:"a-pause"},"Durée des pauses",pa)),
     el("label",{class:"f",for:"a-guid"},"Niveau de guidage",gu),
@@ -1077,7 +1150,7 @@ function renderAgent(v){
     el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit"},"Enregistrer les réglages"), msg));
   f.addEventListener("submit",async(ev)=>{
     ev.preventDefault(); msg.textContent="Enregistrement…";
-    const data={principes:pr.value.trim()||PRINCIPES_ORIGINE, consignesPlus:plus.value.trim(), dessins:cbD.checked, interactifs:cbI.checked, nbExercices:parseInt(nb.value,10), pauseMin:parseInt(pa.value,10), guidage:gu.value, sections:secs.filter(s=>s.nom.trim()), maxEuros:parseFloat(mx.value)||0.30, updatedAt:Date.now()};
+    const data={principes:pr.value.trim()||PRINCIPES_ORIGINE, consignesPlus:plus.value.trim(), dessins:cbD.checked, interactifs:cbI.checked, nbExercices:parseInt(nb.value,10), pauseMin:parseInt(pa.value,10), guidage:gu.value, sections:secs.filter(s=>s.nom.trim()), maxEuros:parseFloat(mx.value)||0.30, bd:bdSel.value, heros:S(agent.heros)||"filou", updatedAt:Date.now()};
     try{ await db.doc("config/agent").set(data); agent={...AGENT_DEFAUT,...data}; agentDirty=false; msg.textContent="Réglages enregistrés. Ils serviront pour le prochain cours."; }
     catch(e){ msg.textContent="Échec de l'enregistrement ("+S(e&&e.code||e)+")."; }
   });
@@ -1169,7 +1242,7 @@ async function importAgent(o,msg){
   if(!a||typeof a!=="object"||!S(a.principes).trim()){ msg.textContent="Ce fichier ne contient pas de réglages d'agent valides."; return; }
   const data={principes:majPrincipes(a.principes), consignesPlus:S(a.consignesPlus), dessins:a.dessins!==false, interactifs:a.interactifs!==false,
     nbExercices:Math.min(8,Math.max(1,parseInt(a.nbExercices,10)||AGENT_DEFAUT.nbExercices)), pauseMin:parseInt(a.pauseMin,10)||AGENT_DEFAUT.pauseMin,
-    guidage:S(a.guidage)||AGENT_DEFAUT.guidage, sections:A(a.sections).filter(x=>x&&S(x.nom).trim()).map(x=>({nom:S(x.nom),consigne:S(x.consigne)})),
+    guidage:S(a.guidage)||AGENT_DEFAUT.guidage, bd:["hg","toutes","non"].includes(a.bd)?a.bd:"hg", heros:S(a.heros)||"filou", sections:A(a.sections).filter(x=>x&&S(x.nom).trim()).map(x=>({nom:S(x.nom),consigne:S(x.consigne)})),
     maxEuros:agent.maxEuros||AGENT_DEFAUT.maxEuros, updatedAt:Date.now()};  // le plafond de coût reste celui de cet appareil
   try{ await db.doc("config/agent").set(data); agent={...AGENT_DEFAUT,...data}; agentDirty=false; msg.textContent="Réglages de l'agent importés. Ils sont identiques à ceux du fichier."; if(route==="admin"&&adminTab==="agent") setTimeout(render,1200); }
   catch(e){ msg.textContent="Échec de l'import ("+S(e&&e.code||e)+")."; }
@@ -1245,7 +1318,7 @@ function renderSuivi(v){
 function buildPrompt(d){
   return `${majPrincipes(agent.principes)||PRINCIPES_ORIGINE}
 ${S(agent.consignesPlus).trim()?"\nConsignes en plus du parent :\n"+agent.consignesPlus+"\n":""}
-${formatSpec(agent)}
+${formatSpec(agent,d.matiere)}
 
 DEMANDE DU PARENT
 Matière : ${d.matiere}

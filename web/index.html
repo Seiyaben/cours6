@@ -583,8 +583,17 @@ function majPrincipes(t){ return S(t).replace(PHRASE_ANCIENNE,PHRASE_NOUVELLE).r
 const AGENT_DEFAUT={ principes:PRINCIPES_ORIGINE, consignesPlus:"", dessins:true, interactifs:true, nbExercices:4, pauseMin:5, guidage:"progressif", sections:[], maxEuros:0.30, bd:"hg", heros:"filou" };
 const PALETTE="var(--sky) ciel, var(--sea) et var(--sea-deep) eau, var(--land) herbe, var(--mountain) montagne, var(--soil) terre, var(--plant) plantes, var(--sun) soleil, var(--cloud) et var(--cloud-shade) nuages, var(--rain) pluie, var(--vapor) vapeur, var(--snow) neige, var(--ice) glace, var(--wood) bois, var(--stone) pierre, var(--skin) peau, var(--red), var(--yellow), var(--purple), var(--fg) texte, var(--muted) texte secondaire, var(--surface) fond clair";
 
-function bdActive(ag,matiere){ const m=S(ag.bd)||"hg"; return m==="toutes" || (m==="hg" && matiere==="Histoire-Géographie"); }
-function formatSpec(ag,matiere){
+// Format choisi à chaque création : "bd" (mini BD) ou "classique". Par défaut : BD en histoire-géographie.
+function fmtDefaut(matiere){ return matiere==="Histoire-Géographie"?"bd":"classique"; }
+function bdActive(ag,matiere,fmt){ if(fmt==="bd") return true; if(fmt==="classique") return false; return fmtDefaut(matiere)==="bd"; }
+function fmtField(id, getMatiere, obj){
+  const s=el("select",{id}, el("option",{value:"classique",text:"Classique (résumé, schéma, exercices)"}), el("option",{value:"bd",text:"Avec une mini BD qui raconte le cours"}));
+  s.value=obj.format||fmtDefaut(getMatiere());
+  s.addEventListener("change",()=>{ obj.format=s.value; obj.formatChoisi=true; });
+  s.suivre=()=>{ if(!obj.formatChoisi){ obj.format=fmtDefaut(getMatiere()); s.value=obj.format; } };
+  return s;
+}
+function formatSpec(ag,matiere,fmt){
   const n=Math.min(6,Math.max(2,parseInt(ag.nbExercices,10)||4));
   const guid = ag.guidage==="tres" ? "Les exercices restent très guidés : chaque exercice a des étapes détaillées et un indice." : ag.guidage==="autonome" ? "Monte vite vers l'autonomie : seul le premier exercice est très guidé." : "Les exercices vont du plus guidé au plus autonome.";
   const inter = ag.interactifs ? `Utilise des exercices interactifs autocorrigés quand c'est possible : "qcm", "relier", "ranger". Le dernier exercice peut être de type "libre" (réponse écrite sur le cahier).` : `Tous les exercices sont de type "libre".`;
@@ -603,7 +612,7 @@ function formatSpec(ag,matiere){
 "objectif": "objectif du jour en une phrase",
 "annonce": "changement de consigne ou d'organisation à annoncer, ou chaîne vide",
 "resume": ["5 lignes maximum, une idée par ligne"],
-${dessin}${bdActive(ag,matiere)?`
+${dessin}${bdActive(ag,matiere,fmt)?`
 "bd": une mini bande dessinée qui raconte l'essentiel du cours comme une petite histoire, en 3 ou 4 cases, avec 1 ou 2 personnages simples (enfants, habitants de l'époque, explorateur...) :
   {"titre": "titre de la BD", "cases": [ {"recit": "1 phrase courte de narrateur (où, quand)", "svg": "<svg viewBox='0 0 300 200' ...>dessin de la scène, personnages ronds et simples, décor léger, SANS texte ni bulle dans le dessin</svg>", "heros": "réplique du héros, 12 mots maximum", "bulles": [{"qui": "prénom du personnage", "texte": "réplique de 12 mots maximum"}]} ] }
 ${heroOf(matiere)?`  LE HÉROS de toutes les BD de cette matière est ${heroOf(matiere).desc}. Il est présent dans chaque case : il participe à l'histoire (il visite l'époque ou le lieu, pose des questions aux personnages) ou il commente ce qui se passe pour aider l'enfant à comprendre. Sa réplique va dans "heros". Ne dessine PAS ${heroOf(matiere).nom} dans le SVG : l'application l'ajoute elle-même en bas à gauche, donc laisse vide le coin en bas à gauche du dessin (environ 90 x 90).
@@ -637,6 +646,9 @@ let courses=[], loaded=false, loadError="";
 let agent={...AGENT_DEFAUT}, agentVersion=null;
 let retours=[];
 let devoirs=[], devBusy=false, devMsg="", devErr="";
+let brouillons=[], selBrouillon="", valBusy=false, valMsg="", valErr="", confirmValDelete=false;
+// Les créations attendent ici avant d'être publiées (lisibles seulement par le propriétaire : chemin sous config/).
+const BROUILLONS="config/validation/elements";
 let prenom=lsGet("prenom")||"";
 let currentMatiere=lsGet("matiere")||"Toutes";
 let route="home", routeId="";
@@ -971,9 +983,10 @@ function renderAdmin(v){
   if(adminState==="setup"||adminState==="locked") return renderLogin(v);
   v.append(el("div",{class:"row"},
     el("div",{class:"subnav",role:"group","aria-label":"Sections de l'Espace parent"},
-      (CAN_CREATE?[["nouveau","Nouveau cours"],["devoir","Nouveau devoir"],["lot","Plusieurs cours"],["agent","Réglages de l'agent"],["suivi","Cours et retours"]]:[["suivi","Cours, devoirs et partage"]]).map(([k,t])=>el("button",{class:"tab",type:"button","aria-pressed":String(adminTab===k),onclick:()=>{adminTab=k;render();}},t))),
+      (CAN_CREATE?[["nouveau","Nouveau cours"],["devoir","Nouveau devoir"],["lot","Plusieurs cours"],["valider","À valider"+(brouillons.length?" ("+brouillons.length+")":"")],["agent","Réglages de l'agent"],["suivi","Cours et retours"]]:[["suivi","Cours, devoirs et partage"]]).map(([k,t])=>el("button",{class:"tab",type:"button","aria-pressed":String(adminTab===k),onclick:()=>{adminTab=k;render();}},t))),
     el("button",{class:"btn",type:"button",onclick:()=>{ssSet("unlocked",null);adminState="locked";draft=null;render();}},"Verrouiller")));
   if(!CAN_CREATE){ adminTab="suivi"; v.append(el("p",{class:"note",text:"Les cours et les devoirs se créent sur la page web. Ici, tu les importes ou tu les reçois par le partage."})); return renderSuivi(v); }
+  if(adminTab==="valider") return renderValider(v);
   if(adminTab==="devoir") return renderNouveauDevoir(v);
   if(adminTab==="lot") return renderLot(v);
   if(adminTab==="agent") return renderAgent(v);
@@ -1014,6 +1027,7 @@ let adminSubs=false;
 async function loadAdminData(){
   if(!db||adminSubs) return; adminSubs=true;
   db.doc("config/agent").onSnapshot(s=>{ agent={...AGENT_DEFAUT,...(s.exists?s.data():{})}; if(route==="admin"&&adminTab==="agent"&&!agentDirty) render(); },()=>{});
+  db.collection(BROUILLONS).onSnapshot(s=>{ brouillons=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); if(route==="admin") render(); },()=>{});
   db.collection("retours").onSnapshot(s=>{ retours=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||0)-(a.date||0)); if(route==="admin"&&adminTab==="suivi") render(); },()=>{});
 }
 
@@ -1024,7 +1038,6 @@ function renderAgent(v){
   const pr=el("textarea",{id:"a-principes",class:"tall"}); pr.value=majPrincipes(agent.principes)||PRINCIPES_ORIGINE;
   const plus=el("textarea",{id:"a-plus",placeholder:"Exemple : utilise des exemples avec le football. Évite les questions à piège. Écris les nombres en chiffres."}); plus.value=agent.consignesPlus||"";
   const cbD=el("input",{type:"checkbox",id:"a-dessins"}); cbD.checked=!!agent.dessins;
-  const bdSel=el("select",{id:"a-bd"}, [["hg","En histoire-géographie seulement"],["toutes","Dans toutes les matières"],["non","Jamais"]].map(([v,t])=>el("option",{value:v,text:t}))); bdSel.value=S(agent.bd)||"hg"; bdSel.addEventListener("change",()=>{agentDirty=true;});
   const cbI=el("input",{type:"checkbox",id:"a-inter"}); cbI.checked=!!agent.interactifs;
   const nb=el("select",{id:"a-nb"}, [2,3,4,5,6].map(n=>el("option",{value:n,text:n+" exercices"}))); nb.value=String(agent.nbExercices||4);
   const pa=el("select",{id:"a-pause"}, [2,3,5,10].map(n=>el("option",{value:n,text:n+" minutes"}))); pa.value=String(agent.pauseMin||5);
@@ -1049,7 +1062,6 @@ function renderAgent(v){
     el("label",{class:"f",for:"a-plus"},"Consignes en plus",plus),
     el("h3",{text:"Options"}),
     el("label",{class:"check",for:"a-dessins"},cbD,"Dessins illustrés (grand schéma numéroté + un petit dessin par étape)"),
-    el("label",{class:"f",for:"a-bd"},"Mini BD qui raconte le cours",bdSel),
     el("label",{class:"check",for:"a-inter"},cbI,"Exercices interactifs autocorrigés (choix, relier, ranger)"),
     el("div",{class:"grid2"}, el("label",{class:"f",for:"a-nb"},"Nombre d'exercices",nb), el("label",{class:"f",for:"a-pause"},"Durée des pauses",pa)),
     el("label",{class:"f",for:"a-guid"},"Niveau de guidage",gu),
@@ -1061,7 +1073,7 @@ function renderAgent(v){
     el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit"},"Enregistrer les réglages"), msg));
   f.addEventListener("submit",async(ev)=>{
     ev.preventDefault(); msg.textContent="Enregistrement…";
-    const data={principes:pr.value.trim()||PRINCIPES_ORIGINE, consignesPlus:plus.value.trim(), dessins:cbD.checked, interactifs:cbI.checked, nbExercices:parseInt(nb.value,10), pauseMin:parseInt(pa.value,10), guidage:gu.value, sections:secs.filter(s=>s.nom.trim()), maxEuros:parseFloat(mx.value)||0.30, bd:bdSel.value, heros:S(agent.heros)||"filou", updatedAt:Date.now()};
+    const data={principes:pr.value.trim()||PRINCIPES_ORIGINE, consignesPlus:plus.value.trim(), dessins:cbD.checked, interactifs:cbI.checked, nbExercices:parseInt(nb.value,10), pauseMin:parseInt(pa.value,10), guidage:gu.value, sections:secs.filter(s=>s.nom.trim()), maxEuros:parseFloat(mx.value)||0.30, bd:S(agent.bd)||"hg", heros:S(agent.heros)||"filou", updatedAt:Date.now()};
     try{ await db.doc("config/agent").set(data); agent={...AGENT_DEFAUT,...data}; agentDirty=false; msg.textContent="Réglages enregistrés. Ils serviront pour le prochain cours."; }
     catch(e){ msg.textContent="Échec de l'enregistrement ("+S(e&&e.code||e)+")."; }
   });
@@ -1235,7 +1247,7 @@ function renderSuivi(v){
 function buildPrompt(d){
   return `${majPrincipes(agent.principes)||PRINCIPES_ORIGINE}
 ${S(agent.consignesPlus).trim()?"\nConsignes en plus du parent :\n"+agent.consignesPlus+"\n":""}
-${formatSpec(agent,d.matiere)}
+${formatSpec(agent,d.matiere,d.format)}
 
 DEMANDE DU PARENT
 Matière : ${d.matiere}
@@ -1246,11 +1258,35 @@ Contenu du cours, de la leçon ou du devoir (texte copié du cahier, du manuel o
 ${d.source||"(pas de texte : utilise les photos jointes, ou le programme officiel de 6e pour ce chapitre en signalant tes incertitudes)"}
 """`;
 }
+// Lit le premier objet JSON complet de la réponse, même s'il y a du texte (ou un 2e objet) après.
+function extractJson(text){
+  const t=S(text).replace(/```(?:json)?/gi,"");
+  const a=t.indexOf("{"); if(a<0) throw new Error("Réponse sans JSON");
+  let depth=0, inStr=false, esc=false, end=-1;
+  for(let i=a;i<t.length;i++){
+    const ch=t[i];
+    if(inStr){ if(esc) esc=false; else if(ch==="\\") esc=true; else if(ch==='"') inStr=false; continue; }
+    if(ch==='"') inStr=true; else if(ch==="{") depth++; else if(ch==="}"){ depth--; if(depth===0){ end=i; break; } }
+  }
+  const cands=[]; if(end>0) cands.push(t.slice(a,end+1)); const b=t.lastIndexOf("}"); if(b>a) cands.push(t.slice(a,b+1));
+  let err;
+  for(const c of cands){ for(const x of [c, c.replace(/,\s*([}\]])/g,"$1")]){ try{ return JSON.parse(x); }catch(e){ err=err||e; } } }
+  throw err||new Error("Réponse sans JSON");
+}
+// Si la réponse n'est pas au bon format, Claude recommence tout seul (3 essais au total).
+async function sampleJson(messages, opts, check, onRetry){
+  let total=0, last;
+  for(let essai=1; essai<=3; essai++){
+    if(essai>1&&onRetry) onRetry(essai);
+    const res=await sample(messages,opts);
+    if(typeof res.coutEuros==="number") total+=res.coutEuros;
+    try{ check(res.text); return {...res, coutEuros:total, essais:essai}; }
+    catch(e){ last=e; if(res.truncated) return {...res, coutEuros:total, essais:essai}; }
+  }
+  throw {code:"format", message:S(last&&last.message||last)};
+}
 function parseCourse(text){
-  let t=S(text).trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
-  const a=t.indexOf("{"), b=t.lastIndexOf("}");
-  if(a<0||b<=a) throw new Error("Réponse sans JSON");
-  const o=JSON.parse(t.slice(a,b+1));
+  const o=extractJson(text);
   if(!o||typeof o!=="object"||!A(o.resume).length) throw new Error("Cours incomplet");
   return o;
 }
@@ -1264,8 +1300,13 @@ async function generate(extraRequest){
     : [{role:"user",content:buildPrompt(draft)}];
   if(IS_APP) lsSet("brouillon-meta",JSON.stringify({matiere:draft.matiere,chapitre:draft.chapitre,source:draft.source,notes:draft.notes,messages}));
   try{
-    const res=await sample(messages,opts);
+    const res=await sampleJson(messages,opts,parseCourse,(n)=>{ genMsg=`La réponse n'était pas au bon format. Claude recommence (essai ${n} sur 3)…`; const s=$("#gen-status"); if(s) s.textContent=genMsg; });
     applyResult(messages,res);
+    if(draft&&draft.course&&!IS_APP){
+      const c=draft.course;
+      const id=await addBrouillon("cours", {...c, matiere:draft.matiere, chapitre:draft.chapitre, source:S(draft.source).slice(0,20000), notes:draft.notes, exemple:false}, draft.messages, draft.cout);
+      draft=null; genBusy=false; genMsg=""; openValider(id); return;
+    }
   }catch(e){ applyError(e); }
   genBusy=false; render();
 }
@@ -1291,6 +1332,7 @@ function applyError(e){
       : code==="busy" ? "Un cours est déjà en cours de création. Attends la notification « Le cours est prêt »."
       : code==="refusal" ? "Claude a refusé de créer ce cours. Reformule la demande ou change le contenu."
       : code==="not_granted" ? "Tu as refusé l'accès à Claude pour cette page. Autorise-le dans le menu Permissions de la page pour créer des cours."
+      : code==="format" ? "Claude a donné 3 fois une réponse mal formée, la création est arrêtée. Réessaie plus tard ou simplifie la demande. Détail technique : "+S(e.message)
       : code==="rate_limited" ? "Trop de demandes en peu de temps. Attends quelques minutes puis réessaie."
       : (e&&e.reason==="usage_limit") ? "La limite d'utilisation de ton compte Claude est atteinte. Réessaie plus tard."
       : e instanceof SyntaxError || /JSON|incomplet/.test(S(e&&e.message)) ? "La réponse de Claude n'était pas au bon format. Clique encore sur Créer le cours."
@@ -1308,12 +1350,16 @@ function renderEditor(v){
   const src=el("textarea",{id:"f-src",placeholder:"Colle ici la leçon, la consigne du devoir ou le texte du manuel."});
   const notes=el("textarea",{id:"f-notes",style:"min-height:80px",placeholder:"Facultatif. Exemple : il a besoin de plus d'exemples ; devoir à rendre jeudi."});
   const files=el("input",{type:"file",id:"f-img",multiple:true,accept:"image/*"});
+  const fmtState={format:draft&&draft.format, formatChoisi:!!(draft&&draft.formatChoisi)};
   if(draft){ sel.value=MATIERES.includes(draft.matiere)?draft.matiere:"Autre"; if(sel.value==="Autre"){autre.hidden=false;autre.value=draft.matiere;} chap.value=draft.chapitre||""; src.value=draft.source||""; notes.value=draft.notes||""; }
   const opts=[agent.dessins?"dessins illustrés":null, agent.interactifs?"exercices interactifs":null, `${agent.nbExercices} exercices`, `pauses de ${agent.pauseMin} min`, A(agent.sections).length?`${A(agent.sections).length} section(s) en plus`:null].filter(Boolean).join(", ");
+  const fmtSel=fmtField("f-format",()=>sel.value,fmtState);
+  sel.addEventListener("change",()=>fmtSel.suivre());
   const form=el("form",{class:"panel"},
     el("h3",{text:"Nouveau cours"}),
     el("p",{class:"note",text:"Réglages utilisés : "+opts+". Tu peux les changer dans Réglages de l'agent."}),
     el("div",{class:"grid2"}, el("label",{class:"f",for:"f-matiere"},"Matière",sel,autre), el("label",{class:"f",for:"f-chap"},"Chapitre ou devoir",chap)),
+    el("label",{class:"f",for:"f-format"},"Format du cours",fmtSel),
     el("label",{class:"f",for:"f-src"},"Contenu du cours ou du devoir",src),
     imagesOk?el("label",{class:"f",for:"f-img"},"Photos du cahier ou du manuel (facultatif)",files):null,
     el("label",{class:"f",for:"f-notes"},"Remarques sur ce qui marche pour ton enfant",notes),
@@ -1324,7 +1370,7 @@ function renderEditor(v){
     const matiere=(sel.value==="Autre"||sel.value==="Autre langue vivante")&&autre.value.trim()?autre.value.trim():sel.value;
     const imgs=files.files&&files.files.length?[...files.files]:(draft&&draft.images)||[];
     if(!src.value.trim()&&!chap.value.trim()&&!imgs.length){ genErr="Indique au moins le chapitre, le contenu ou une photo."; render(); return; }
-    draft={matiere, chapitre:chap.value.trim(), source:src.value.trim(), notes:notes.value.trim(), images:imgs};
+    draft={matiere, chapitre:chap.value.trim(), source:src.value.trim(), notes:notes.value.trim(), images:imgs, format:fmtSel.value, formatChoisi:fmtState.formatChoisi};
     generate();
   });
   v.append(form);
@@ -1425,12 +1471,12 @@ FORMAT DE SORTIE OBLIGATOIRE : réponds uniquement avec un objet JSON valide, sa
 "incertitudes": ["ce dont tu n'es pas sûr (écriture difficile à lire, programme...)"]
 }`;
 }
-function parseJsonObj(text){ const t=S(text); const a=t.indexOf("{"), b=t.lastIndexOf("}"); if(a<0||b<=a) throw new Error("Réponse sans JSON"); return JSON.parse(t.slice(a,b+1)); }
+function parseJsonObj(text){ return extractJson(text); }
 async function finishDevoir(meta,res){
   let c;
   try{ c=parseJsonObj(res.text); if(!A(c.exercices).length) throw new Error("Correction incomplète"); }
   catch(e){ if(res.truncated) throw {code:"budget",message:`La correction a été coupée : elle a atteint le plafond de coût (${(Number(agent.maxEuros)||0.30).toFixed(2).replace(".",",")} €). Augmente le plafond dans Réglages de l'agent.`}; throw e; }
-  const id=(await db.collection("devoirs").add({matiere:meta.matiere, titre:meta.titre||S(c.titre), notes:meta.notes||"", correction:c, coutEuros:typeof res.coutEuros==="number"?res.coutEuros:null, createdAt:Date.now()})).id;
+  const id=await addBrouillon("correction", {matiere:meta.matiere, titre:meta.titre||S(c.titre), notes:meta.notes||"", correction:c}, A(meta.messages).concat([{role:"assistant",content:S(res.text)}]), typeof res.coutEuros==="number"?res.coutEuros:0);
   lsSet("devoir-meta",null);
   if(IS_APP){ try{ Android.clearGeneration(); }catch(_){} }
   return id;
@@ -1443,9 +1489,9 @@ async function correctDevoir(d){
   const meta={matiere:d.matiere, titre:d.titre, notes:d.notes};
   if(IS_APP){ lsSet("brouillon-meta",null); lsSet("devoir-meta",JSON.stringify(meta)); }
   try{
-    const res=await sample(messages,{modelTier:"complex",cache:false,kind:"devoir",images:d.images,maxEuros:Number(agent.maxEuros)||0.30,onText:({text})=>{ devMsg=`Claude écrit la correction… (${text.length} caractères)`; const n=$("#dev-status"); if(n) n.textContent=devMsg; }});
-    const id=await finishDevoir(meta,res);
-    devBusy=false; devMsg=""; go("devoir-"+id); return;
+    const res=await sampleJson(messages,{modelTier:"complex",cache:false,kind:"devoir",images:d.images,maxEuros:Number(agent.maxEuros)||0.30,onText:({text})=>{ devMsg=`Claude écrit la correction… (${text.length} caractères)`; const n=$("#dev-status"); if(n) n.textContent=devMsg; }}, t=>{ if(!A(parseJsonObj(t).exercices).length) throw new Error("Correction incomplète"); }, n=>{ devMsg=`Mauvais format, Claude recommence (essai ${n} sur 3)…`; const x=$("#dev-status"); if(x) x.textContent=devMsg; });
+    const id=await finishDevoir({...meta,messages},res);
+    devBusy=false; devMsg=""; openValider(id); return;
   }catch(e){ devErr=devErrorText(e); lsSet("devoir-meta",null); }
   devBusy=false; devMsg=""; render();
 }
@@ -1498,6 +1544,15 @@ function renderDevoir(v){
     }
     return;
   }
+  renderCorrectionBody(v,d);
+  if(adminState==="unlocked") v.append(el("div",{class:"row"}, confirmDevDelete
+    ? [el("span",{text:"Supprimer ce devoir pour de bon ?"}), el("button",{class:"btn danger",type:"button",onclick:async()=>{ try{ await db.doc("devoirs/"+d.id).delete(); }catch(e){} confirmDevDelete=false; go("devoirs"); }},"Oui, supprimer"), el("button",{class:"btn",type:"button",onclick:()=>{confirmDevDelete=false;render();}},"Non")]
+    : el("button",{class:"btn danger",type:"button",onclick:()=>{confirmDevDelete=true;render();}},"Supprimer ce devoir")));
+  if(d.coutEuros!=null&&adminState==="unlocked") v.append(el("p",{class:"meta",text:"Coût de la correction : environ "+Number(d.coutEuros).toFixed(2).replace(".",",")+" €"}));
+}
+
+
+function renderCorrectionBody(v,d){
   const c=d.correction||{};
   v.append(el("div",{class:"row",style:"flex-wrap:nowrap"}, matIcon(d.matiere), el("div",null, el("p",{class:"part",text:d.matiere+" · "+new Date(d.createdAt||0).toLocaleDateString("fr-FR")}), el("h2",{style:"font-size:1.45rem",text:S(c.titre)||S(d.titre)||"Devoir"}))));
   const mm=mascot(S(c.bravo)||"Bravo pour ton travail !", true);
@@ -1527,12 +1582,7 @@ function renderDevoir(v){
     const b=el("button",{class:"btn",type:"button",onclick:()=>{ box.hidden=!box.hidden; b.textContent=box.hidden?"Afficher":"Cacher"; }},"Afficher");
     v.append(el("section",{class:"panel"}, el("div",{class:"head-row"}, el("h3",{text:"Pour le parent"}), b), box));
   }
-  if(adminState==="unlocked") v.append(el("div",{class:"row"}, confirmDevDelete
-    ? [el("span",{text:"Supprimer ce devoir pour de bon ?"}), el("button",{class:"btn danger",type:"button",onclick:async()=>{ try{ await db.doc("devoirs/"+d.id).delete(); }catch(e){} confirmDevDelete=false; go("devoirs"); }},"Oui, supprimer"), el("button",{class:"btn",type:"button",onclick:()=>{confirmDevDelete=false;render();}},"Non")]
-    : el("button",{class:"btn danger",type:"button",onclick:()=>{confirmDevDelete=true;render();}},"Supprimer ce devoir")));
-  if(d.coutEuros!=null&&adminState==="unlocked") v.append(el("p",{class:"meta",text:"Coût de la correction : environ "+Number(d.coutEuros).toFixed(2).replace(".",",")+" €"}));
 }
-
 
 // ================= Nouveau devoir : version adaptée d'un devoir à faire =================
 let ndBusy=false, ndMsg="", ndErr="";
@@ -1570,7 +1620,7 @@ async function finishNd(meta,res){
   let c;
   try{ c=parseJsonObj(res.text); if(!A(c.exercices).length) throw new Error("Devoir incomplet"); }
   catch(e){ if(res.truncated) throw {code:"budget",message:`Le devoir a été coupé : il a atteint le plafond de coût (${(Number(agent.maxEuros)||0.30).toFixed(2).replace(".",",")} €). Augmente le plafond dans Réglages de l'agent.`}; throw e; }
-  const id=(await db.collection("devoirs").add({...c, adapte:true, matiere:meta.matiere, notes:meta.notes||"", coutEuros:typeof res.coutEuros==="number"?res.coutEuros:null, createdAt:Date.now()})).id;
+  const id=await addBrouillon("adapte", {...c, adapte:true, matiere:meta.matiere, notes:meta.notes||""}, A(meta.messages).concat([{role:"assistant",content:S(res.text)}]), typeof res.coutEuros==="number"?res.coutEuros:0);
   lsSet("devoir-meta",null);
   if(IS_APP){ try{ Android.clearGeneration(); }catch(_){} }
   return id;
@@ -1584,9 +1634,9 @@ async function createNd(d){
   try{
     const opts={modelTier:"complex",cache:false,kind:"nouveau-devoir",maxEuros:Number(agent.maxEuros)||0.30,onText:({text})=>{ ndMsg=`Claude prépare le devoir… (${text.length} caractères)`; const n=$("#nd-status"); if(n) n.textContent=ndMsg; }};
     if(d.images.length) opts.images=d.images;
-    const res=await sample(messages,opts);
-    const id=await finishNd(meta,res);
-    ndBusy=false; ndMsg=""; go("devoir-"+id); return;
+    const res=await sampleJson(messages,opts,t=>{ if(!A(parseJsonObj(t).exercices).length) throw new Error("Devoir incomplet"); },n=>{ ndMsg=`Mauvais format, Claude recommence (essai ${n} sur 3)…`; const x=$("#nd-status"); if(x) x.textContent=ndMsg; });
+    const id=await finishNd({...meta,messages},res);
+    ndBusy=false; ndMsg=""; openValider(id); return;
   }catch(e){ ndErr=devErrorText(e).replace("Touche encore Corriger.","Touche encore Préparer le devoir."); lsSet("devoir-meta",null); }
   ndBusy=false; ndMsg=""; render();
 }
@@ -1663,6 +1713,66 @@ function ndSteps(c){
   return steps;
 }
 
+
+// ================= À valider : relire, modifier, publier =================
+const KIND_LABEL={cours:"Cours", adapte:"Devoir à faire", correction:"Correction de devoir"};
+async function addBrouillon(kind, data, messages, cout){
+  const doc={kind, data, messages:A(messages).map(m=>({role:m.role,content:S(m.content).slice(0,60000)})), titre:S(data.titre)||S(data.correction&&data.correction.titre)||"Sans titre", matiere:S(data.matiere), cout:cout||0, createdAt:Date.now()};
+  return (await db.collection(BROUILLONS).add(doc)).id;
+}
+function openValider(id){ selBrouillon=id; adminTab="valider"; valErr=""; valMsg=""; go("parent"); }
+async function publishBrouillon(b){
+  const coll=b.kind==="cours"?"cours":"devoirs";
+  const {id:_x, ...data}=b.data||{};
+  const nid=(await db.collection(coll).add({...data, coutEuros:b.cout||data.coutEuros||null, createdAt:Date.now()})).id;
+  await db.doc(BROUILLONS+"/"+b.id).delete();
+  selBrouillon=""; return {coll, nid};
+}
+async function modifyBrouillon(b, request){
+  if(!sample){ valErr="La connexion à Claude n'est pas disponible ici."; render(); return; }
+  valBusy=true; valErr=""; valMsg="Claude modifie… (1 à 2 minutes)"; render();
+  try{
+    const prev=A(b.messages);
+    const ans=JSON.stringify(b.kind==="correction"?b.data.correction:b.data);
+    const messages=(prev.length?prev.filter(m=>m.role==="user").slice(0,1):[{role:"user",content:"Voici un contenu créé pour l'enfant."}])
+      .concat([{role:"assistant",content:ans},{role:"user",content:`Modifie ce contenu selon cette demande du parent : ${request}\nLes photos d'origine ne sont plus jointes : garde le contenu déjà lu. Réponds avec l'objet JSON complet, au même format, sans texte autour.`}]);
+    const res=await sampleJson(messages,{modelTier:"complex",cache:false,onText:({text})=>{ valMsg=`Claude modifie… (${text.length} caractères)`; const n=$("#val-status"); if(n) n.textContent=valMsg; }}, t=>{ const o=parseJsonObj(t); if(!A(o.resume).length&&!A(o.exercices).length) throw new Error("Réponse incomplète"); }, n=>{ valMsg=`Mauvais format, Claude recommence (essai ${n} sur 3)…`; const x=$("#val-status"); if(x) x.textContent=valMsg; });
+    const o=parseJsonObj(res.text);
+    let data;
+    if(b.kind==="cours"){ if(!A(o.resume).length) throw new Error("Cours incomplet"); data={...b.data, ...o}; }
+    else if(b.kind==="correction"){ if(!A(o.exercices).length) throw new Error("Correction incomplète"); data={...b.data, correction:o}; }
+    else { if(!A(o.exercices).length) throw new Error("Devoir incomplet"); data={...b.data, ...o}; }
+    await db.doc(BROUILLONS+"/"+b.id).set({...b, id:undefined, data, messages:messages.concat([{role:"assistant",content:S(res.text).slice(0,60000)}]).slice(-4), titre:S(data.titre)||S(data.correction&&data.correction.titre)||b.titre, cout:(b.cout||0)+(typeof res.coutEuros==="number"?res.coutEuros:0), modifs:(b.modifs||0)+1});
+    valMsg="Modification faite. Relis ci-dessous.";
+  }catch(e){ valErr=devErrorText(e).replace("Touche encore Corriger.","Réessaie."); valMsg=""; }
+  valBusy=false; render();
+}
+function renderValider(v){
+  if(!brouillons.length){ v.append(el("div",{class:"empty"}, el("p",{text:"Rien à valider pour l'instant."}), el("p",{text:"Chaque cours ou devoir créé arrive ici. Ton enfant ne le voit qu'après « Publier »."}))); return; }
+  if(!brouillons.some(b=>b.id===selBrouillon)) selBrouillon=brouillons[0].id;
+  const list=el("div",{class:"cards"});
+  brouillons.forEach(b=>list.append(el("button",{type:"button",class:"card",style:"text-align:left;font:inherit;cursor:pointer;"+(b.id===selBrouillon?"border:2px solid var(--accent)":""),onclick:()=>{ selBrouillon=b.id; valErr=""; valMsg=""; confirmValDelete=false; render(); }},
+    matIcon(b.matiere), el("div",{class:"grow"}, el("h3",{text:S(b.titre)}), el("div",{class:"meta",text:[KIND_LABEL[b.kind]||b.kind, b.matiere, new Date(b.createdAt||0).toLocaleDateString("fr-FR"), b.modifs?`${b.modifs} modification${b.modifs>1?"s":""}`:null].filter(Boolean).join(" · ")})))));
+  v.append(el("p",{class:"note",text:"Choisis un élément pour le relire. Ton enfant ne le voit pas tant que tu ne l'as pas publié."}), list);
+  const b=brouillons.find(x=>x.id===selBrouillon);
+  const req=el("textarea",{id:"val-req",style:"min-height:80px",placeholder:"Exemple : exercices plus courts, ajoute un exemple avec de l'argent, simplifie le résumé."});
+  const actions=el("section",{class:"panel"},
+    el("h3",{text:"Relire : "+S(b.titre)}),
+    el("div",{class:"row"},
+      el("button",{class:"btn primary big",type:"button",disabled:valBusy,onclick:async(ev)=>{ ev.currentTarget.disabled=true; try{ const r=await publishBrouillon(b); go((r.coll==="cours"?"cours-":"devoir-")+r.nid); }catch(e){ valErr="Échec de la publication ("+S(e&&e.code||e)+")."; render(); } }},"Publier"),
+      confirmValDelete
+        ? [el("span",{text:"Supprimer pour de bon ?"}), el("button",{class:"btn danger",type:"button",onclick:async()=>{ try{ await db.doc(BROUILLONS+"/"+b.id).delete(); }catch(e){} confirmValDelete=false; selBrouillon=""; }},"Oui, supprimer"), el("button",{class:"btn",type:"button",onclick:()=>{confirmValDelete=false;render();}},"Non")]
+        : el("button",{class:"btn danger",type:"button",onclick:()=>{confirmValDelete=true;render();}},"Supprimer")),
+    el("label",{class:"f",for:"val-req"},"Indiquer des modifications",req),
+    el("div",{class:"row"}, el("button",{class:"btn",type:"button",disabled:valBusy,onclick:()=>{ if(req.value.trim()) modifyBrouillon(b, req.value.trim()); }},"Modifier avec Claude"), el("span",{class:"meta",id:"val-status",role:"status",text:valMsg})),
+    valErr?el("div",{class:"err",text:valErr}):null,
+    b.cout?el("p",{class:"meta",text:"Coût : environ "+Number(b.cout).toFixed(2).replace(".",",")+" €"}):null);
+  v.append(actions);
+  const d={...(b.data||{})}; delete d.id;
+  if(b.kind==="correction"){ renderCorrectionBody(v,{...d, createdAt:b.createdAt}); return; }
+  const keep=mode; mode="complet"; renderCourseContent(v,d,{parent:true}); mode=keep;
+}
+
 // ================= Plusieurs cours à partir de photos =================
 // 1. Claude regarde les photos et note la matière et le chapitre de chacune.
 // 2. Le parent vérifie et corrige le regroupement.
@@ -1686,9 +1796,8 @@ Pour chaque photo, indique :
 - "indice" : en une phrase courte, ce que tu vois qui te permet de le dire.
 ${known.length?"Chapitres déjà trouvés sur les photos précédentes (réutilise exactement le même titre si une photo en fait partie) : "+known.map(k=>`${k.matiere} / ${k.chapitre}`).join(" ; ")+".\n":""}Si tu ne peux pas lire la photo, mets "matiere": "Autre" et "chapitre": "À vérifier".
 Réponds uniquement avec ce JSON, sans texte avant ni après : {"photos":[{"n":1,"matiere":"...","chapitre":"...","indice":"..."}]}`;
-      const res=await sample([{role:"user",content:prompt}],{modelTier:"default",cache:false,images:chunk,maxEuros:0.20,kind:"tri"});
-      let t=S(res.text); const a=t.indexOf("{"), b=t.lastIndexOf("}");
-      const o=JSON.parse(t.slice(a,b+1));
+      const res=await sampleJson([{role:"user",content:prompt}],{modelTier:"default",cache:false,images:chunk,maxEuros:0.20,kind:"tri"},t=>extractJson(t));
+      const o=extractJson(res.text);
       chunk.forEach((_,i)=>{
         const r=A(o.photos).find(x=>Number(x.n)===i+1)||{};
         const matiere=MATIERES.includes(r.matiere)?r.matiere:(S(r.matiere).trim()&&r.matiere!=="Autre"?S(r.matiere):"Autre");
@@ -1717,16 +1826,16 @@ async function lotCreate(){
   for(const g of todo){
     if(lot.stop) break;
     g.etat="en_cours"; g.erreur=""; g.chars=0; render();
-    const d={matiere:g.matiere, chapitre:g.chapitre, source:"", notes:lot.notes, images:g.photos.slice(0,maxImages).map(i=>lot.photos[i])};
+    const d={matiere:g.matiere, chapitre:g.chapitre, source:"", notes:lot.notes, format:g.format||fmtDefaut(g.matiere), images:g.photos.slice(0,maxImages).map(i=>lot.photos[i])};
     const messages=[{role:"user",content:buildPrompt(d)+(g.photos.length>maxImages?`\n(Seules les ${maxImages} premières photos du chapitre sont jointes.)`:"")}];
     if(IS_APP) lsSet("brouillon-meta",JSON.stringify({matiere:d.matiere,chapitre:d.chapitre,source:"",notes:d.notes,messages}));
     try{
-      const res=await sample(messages,{modelTier:"complex",cache:false,images:d.images,maxEuros:lotEuros(),onText:({text})=>{ g.chars=text.length; const n=document.getElementById("lot-live"); if(n) n.textContent=`Claude écrit… (${text.length} caractères)`; }});
+      const res=await sampleJson(messages,{modelTier:"complex",cache:false,images:d.images,maxEuros:lotEuros(),onText:({text})=>{ g.chars=text.length; const n=document.getElementById("lot-live"); if(n) n.textContent=`Claude écrit… (${text.length} caractères)`; }}, parseCourse, n=>{ const x=document.getElementById("lot-live"); if(x) x.textContent=`Mauvais format, Claude recommence (essai ${n} sur 3)…`; });
       let c;
       try{ c=parseCourse(res.text); }
       catch(e){ if(res.truncated) throw {code:"budget",message:`Le cours a été coupé : il a atteint le plafond de coût (${lotEuros().toFixed(2).replace(".",",")} €). Augmente le plafond ou demande moins d'exercices.`}; throw e; }
       const cout=typeof res.coutEuros==="number"?res.coutEuros:null;
-      g.coursId=(await db.collection("cours").add({...c, matiere:g.matiere, chapitre:g.chapitre, source:"", notes:lot.notes, coutEuros:cout, createdAt:Date.now(), exemple:false})).id;
+      g.brouillonId=await addBrouillon("cours", {...c, matiere:g.matiere, chapitre:g.chapitre, source:"", notes:lot.notes, exemple:false}, messages.concat([{role:"assistant",content:res.text}]), cout);
       g.titre=S(c.titre); g.cout=cout; g.etat="ok";
       if(IS_APP){ lsSet("brouillon-meta",null); try{ Android.clearGeneration(); }catch(_){} }
     }catch(e){
@@ -1769,10 +1878,13 @@ function renderLot(v){
     const card=el("div",{class:"panel",style:"padding:14px;gap:10px"});
     if(editable){
       const sel=el("select",{"aria-label":"Matière du cours "+(gi+1)}, [...MATIERES,"Autre"].map(m=>el("option",{value:m,text:m})));
-      sel.value=MATIERES.includes(g.matiere)?g.matiere:"Autre"; sel.addEventListener("change",()=>{ g.matiere=sel.value; });
+      sel.value=MATIERES.includes(g.matiere)?g.matiere:"Autre";
+      const fs=fmtField("l-fmt-"+gi,()=>g.matiere,g);
+      sel.addEventListener("change",()=>{ g.matiere=sel.value; fs.suivre(); });
       const ch=el("input",{type:"text","aria-label":"Chapitre du cours "+(gi+1)}); ch.value=g.chapitre; ch.addEventListener("input",()=>{ g.chapitre=ch.value; });
       card.append(el("div",{class:"row",style:"flex-wrap:nowrap"}, matIcon(g.matiere), el("strong",{text:"Cours "+(gi+1)+(g.photos.length?"":" (vide, il sera ignoré)")})),
-        el("div",{class:"grid2"}, el("label",{class:"f"},"Matière",sel), el("label",{class:"f"},"Chapitre",ch)));
+        el("div",{class:"grid2"}, el("label",{class:"f"},"Matière",sel), el("label",{class:"f"},"Chapitre",ch)),
+        el("label",{class:"f",for:"l-fmt-"+gi},"Format",fs));
       if(g.photos.length>maxImages) card.append(el("p",{class:"notice",text:`Ce cours a ${g.photos.length} photos : seules les ${maxImages} premières seront envoyées à Claude.`}));
       card.append(el("div",{class:"thumbs"}, g.photos.map(pi=>{
         const mv=el("select",{"aria-label":"Déplacer la photo "+(pi+1)}, lot.groups.map((_,k)=>el("option",{value:k,text:"Cours "+(k+1)})), el("option",{value:"-1",text:"Ne pas utiliser"}));
@@ -1787,7 +1899,7 @@ function renderLot(v){
         el("strong",{text:(g.titre||g.chapitre)+" · "+g.matiere}),
         g.etat==="attente"?el("span",{class:"meta",text:"En attente"}):null,
         g.etat==="en_cours"?el("span",{class:"meta",id:"lot-live",role:"status",text:g.chars?`Claude écrit… (${g.chars} caractères)`:"Claude prépare le cours…"}):null,
-        g.etat==="ok"?el("div",{class:"row"}, el("a",{class:"btn",href:"#cours-"+g.coursId},"Voir le cours"), g.cout!=null?el("span",{class:"meta",text:"Coût : environ "+g.cout.toFixed(2).replace(".",",")+" €"}):null):null,
+        g.etat==="ok"?el("div",{class:"row"}, el("button",{class:"btn",type:"button",onclick:()=>openValider(g.brouillonId)},"Relire dans « À valider »"), g.cout!=null?el("span",{class:"meta",text:"Coût : environ "+g.cout.toFixed(2).replace(".",",")+" €"}):null):null,
         g.etat==="erreur"?el("div",{class:"err",text:g.erreur}):null)));
     }
     box.append(card);
@@ -1807,7 +1919,7 @@ function renderLot(v){
   }else{
     const ok=used.filter(g=>g.etat==="ok").length, bad=used.filter(g=>g.etat==="erreur"||g.etat==="attente").length;
     const total=used.reduce((t,g)=>t+(g.cout||0),0);
-    box.append(el("p",{class:ok&&!bad?"ok":"retry",text:`${ok} cours créé${ok>1?"s":""} et enregistré${ok>1?"s":""}.`+(bad?` ${bad} n'${bad>1?"ont":"a"} pas été créé${bad>1?"s":""}.`:"")+(total?` Coût total : environ ${total.toFixed(2).replace(".",",")} €.`:"")}));
+    box.append(el("p",{class:ok&&!bad?"ok":"retry",text:`${ok} cours créé${ok>1?"s":""}, à relire dans l'onglet « À valider ».`+(bad?` ${bad} n'${bad>1?"ont":"a"} pas été créé${bad>1?"s":""}.`:"")+(total?` Coût total : environ ${total.toFixed(2).replace(".",",")} €.`:"")}));
     box.append(el("div",{class:"row"},
       bad?el("button",{class:"btn primary",type:"button",onclick:()=>{ used.forEach(g=>{ if(g.etat!=="ok") g.etat="attente"; }); lotCreate(); }},"Réessayer ceux qui manquent"):null,
       el("button",{class:"btn",type:"button",onclick:()=>{ lotReset(); render(); }},"Créer d'autres cours")));

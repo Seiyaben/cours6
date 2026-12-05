@@ -1,7 +1,7 @@
 <title>Mes cours de 6e</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Lexend:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Lexend:wght@500;600&family=Bangers&family=Comic+Neue:wght@700&display=swap">
 <style>
 /* Layout : une colonne calme. Le cours se lit une étape à la fois, avec une barre de progression. */
 :root{
@@ -14,11 +14,13 @@
   --wood:#b89574; --stone:#b9b4ab; --skin:#efcfb2; --red:#d99a8e; --yellow:#efd98f; --purple:#b9a6cf;
   --card:var(--surface);
   /* couleurs douces par matière */
-  --m-fr:#f3dcd4; --m-ma:#d8e6f3; --m-hg:#e9e0c9; --m-emc:#e4dcef; --m-sc:#d9ecd9; --m-an:#d6ecec; --m-lv:#f0e3cf; --m-ar:#f2dbe6; --m-mu:#e0e3f4; --m-eps:#f1ead0; --m-autre:#e3e8ec;
+  --m-fr:#f3dcd4; --m-ma:#d8e6f3; --m-hg:#e9e0c9; --m-hi:#ecdcc4; --m-ge:#d5e8dc; --m-emc:#e4dcef; --m-sc:#d9ecd9; --m-an:#d6ecec; --m-lv:#f0e3cf; --m-ar:#f2dbe6; --m-mu:#e0e3f4; --m-eps:#f1ead0; --m-autre:#e3e8ec;
   --owl:#b99a7a; --owl-belly:#efe3d1; --owl-eye:#ffffff; --owl-beak:#e0b25c;
   --font-body:"Andika","Comic Neue","Verdana",system-ui,sans-serif;
   --font-head:"Lexend","Trebuchet MS",system-ui,sans-serif;
   --r:12px; --base:18px;
+  /* couleurs des BD (agent BD) : franches mais pas criardes ; le papier reste clair, comme une page imprimée */
+  --bd-ink:#1f1a17; --bd-paper:#fffdf6; --bd-sky:#bfe3f5; --bd-grass:#a8d77a; --bd-ground:#d9b483; --bd-red:#e0604d; --bd-orange:#f0934a; --bd-yellow:#f5cf4f; --bd-green:#5cad5e; --bd-blue:#4a93cf; --bd-purple:#9579c9; --bd-pink:#f0a3b6; --bd-brown:#a86a3d; --bd-skin:#f3c9a3; --bd-grey:#bdbdbd; --bd-white:#ffffff; --bd-sky-top:#6fb5e6; --bd-hill:#8cc39a; --bd-hill-far:#bfdcc8; --bd-sunset:#f7b26a; --bd-shade:#1f1a17;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#172027; --surface:#1f2a32; --fg:#e3eaef; --muted:#a5b3bc; --line:#33424d;
@@ -27,7 +29,7 @@
   --sky:#253744; --sea:#3e6e88; --sea-deep:#335c73; --land:#4c6543; --mountain:#5a714f; --soil:#6c5d49; --plant:#5f7f4f;
   --sun:#d9b45e; --cloud:#cbd5dc; --cloud-shade:#9dacb6; --rain:#8ec0dd; --vapor:#9bbbd0; --snow:#e8eef2; --ice:#3a5868;
   --wood:#7d6450; --stone:#6f6b65; --skin:#a88a72; --red:#a8665c; --yellow:#a8974f; --purple:#7d6c94;
-  --m-fr:#4a3530; --m-ma:#2d3e4f; --m-hg:#45402f; --m-emc:#3e3649; --m-sc:#2f4532; --m-an:#2c4545; --m-lv:#4a3f2d; --m-ar:#4a3240; --m-mu:#353a52; --m-eps:#47422c; --m-autre:#34404a;
+  --m-fr:#4a3530; --m-ma:#2d3e4f; --m-hg:#45402f; --m-hi:#4a3b2a; --m-ge:#2c4636; --m-emc:#3e3649; --m-sc:#2f4532; --m-an:#2c4545; --m-lv:#4a3f2d; --m-ar:#4a3240; --m-mu:#353a52; --m-eps:#47422c; --m-autre:#34404a;
   --owl:#8a7360; --owl-belly:#c9bba7; --owl-eye:#e3eaef; --owl-beak:#c79b4a;
   color-scheme:dark}}
 :root[data-theme="dark"]{
@@ -37,7 +39,7 @@
   --sky:#253744; --sea:#3e6e88; --sea-deep:#335c73; --land:#4c6543; --mountain:#5a714f; --soil:#6c5d49; --plant:#5f7f4f;
   --sun:#d9b45e; --cloud:#cbd5dc; --cloud-shade:#9dacb6; --rain:#8ec0dd; --vapor:#9bbbd0; --snow:#e8eef2; --ice:#3a5868;
   --wood:#7d6450; --stone:#6f6b65; --skin:#a88a72; --red:#a8665c; --yellow:#a8974f; --purple:#7d6c94;
-  --m-fr:#4a3530; --m-ma:#2d3e4f; --m-hg:#45402f; --m-emc:#3e3649; --m-sc:#2f4532; --m-an:#2c4545; --m-lv:#4a3f2d; --m-ar:#4a3240; --m-mu:#353a52; --m-eps:#47422c; --m-autre:#34404a;
+  --m-fr:#4a3530; --m-ma:#2d3e4f; --m-hg:#45402f; --m-hi:#4a3b2a; --m-ge:#2c4636; --m-emc:#3e3649; --m-sc:#2f4532; --m-an:#2c4545; --m-lv:#4a3f2d; --m-ar:#4a3240; --m-mu:#353a52; --m-eps:#47422c; --m-autre:#34404a;
   --owl:#8a7360; --owl-belly:#c9bba7; --owl-eye:#e3eaef; --owl-beak:#c79b4a;
   color-scheme:dark}
 *{box-sizing:border-box}
@@ -182,6 +184,73 @@ a.card:hover{border-color:var(--accent)}
 .comfort{display:flex;flex-direction:column;gap:12px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .subnav{display:flex;gap:8px;flex-wrap:wrap}
+/* BD dynamique (agent BD) */
+.bd.dyn{gap:16px}
+.bd.dyn .bd-case,.scene{border:3px solid var(--bd-ink);border-radius:6px;box-shadow:4px 4px 0 var(--bd-ink);background:var(--bd-paper);color:#23313b;overflow:hidden}
+.bd.dyn .bd-case .recit{background:var(--bd-yellow);border-bottom:3px solid var(--bd-ink);font-weight:700;color:#23313b}
+.bd.dyn .num{background:var(--bd-ink);color:#fff}
+.bd.dyn .bd-img > svg:first-child,.scene .bd-img > svg:first-child{display:block;width:100%;height:auto;background:var(--bd-paper)}
+.scene{max-width:460px;width:100%}
+.scene .bulles{display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px}
+.bd.dyn .bulle,.scene .bulle{background:#fff;border:2.5px solid var(--bd-ink);border-radius:18px;color:#23313b}
+.bd.dyn .bulle::before,.scene .bulle::before{background:#fff;border-left:2.5px solid var(--bd-ink);border-top:2.5px solid var(--bd-ink);top:-8px}
+.bd.dyn .bulle.heros,.bd.dyn .bulle.heros::before,.scene .bulle.heros,.scene .bulle.heros::before{background:#fff4d6}
+.bd-img.droite > svg + svg{left:auto;right:2%;transform:scaleX(-1)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .bd.dyn .bd-img svg,:root:not([data-theme="light"]) .scene svg{filter:brightness(.9)}}
+:root[data-theme="dark"] .bd.dyn .bd-img svg,:root[data-theme="dark"] .scene svg{filter:brightness(.9)}
+body.calme .bd-img svg,body.calme .scene svg{filter:saturate(.55)}
+.bd.dyn .bd-img > svg + svg,.scene .bd-img > svg + svg{width:32%;bottom:0}
+.bd.dyn .bd-case .recit{font-family:"Comic Neue",var(--font-body);font-size:.92rem;line-height:1.35}
+.bulles.over{position:absolute;top:6px;left:6px;right:6px;display:flex;flex-direction:row;justify-content:space-between;gap:8px;align-items:flex-start;padding:0;background:none;pointer-events:none}
+.bulles.over .bulle.g{order:1}.bulles.over .bulle.d{order:2;margin-left:auto}
+.bulles.over .bulle:only-child{max-width:72%}
+.bulles.over .bulle{max-width:49%;font-family:"Comic Neue",var(--font-body);font-weight:700;font-size:.86rem;line-height:1.22;padding:4px 10px 6px;border-radius:20px;margin-bottom:7px;background:#fff;border:2.5px solid var(--bd-ink);color:#1f1a17}
+.bulles.over .bulle.heros{background:#fff4d6}
+.bulles.over .bulle::before{top:auto;bottom:-8px;left:22px;border:0;border-right:2.5px solid var(--bd-ink);border-bottom:2.5px solid var(--bd-ink);background:inherit}
+.bulles.over .bulle.d::before{left:auto;right:22px}
+.bulles.over .bulle b{display:block;font-family:var(--font-head);font-weight:600;font-size:.64rem;letter-spacing:.07em;text-transform:uppercase;color:#5b5047}
+/* BD moderne (v3) : planche blanche, cadres fins, cases de tailles variées */
+.bd.dyn{grid-template-columns:1fr 1fr;gap:8px;background:#fff;padding:8px;border-radius:6px;border:1px solid var(--line)}
+.bd.dyn .bd-case{border:2px solid var(--bd-ink);border-radius:2px;box-shadow:none}
+.bd.dyn .bd-case.large{grid-column:1/-1}
+.bd.dyn .bd-case.large .bd-img > svg + svg{width:18%}
+.bd.dyn .bd-case.large .bulles.over .bulle{max-width:40%}
+.bd.dyn .bd-case .recit{background:#fbe7a6;border-bottom:2px solid var(--bd-ink);font-weight:700;font-size:.85rem;padding:3px 10px;line-height:1.3}
+.bd.dyn .num{width:1.45em;height:1.45em;font-size:.75em}
+.scene{border:2px solid var(--bd-ink);border-radius:2px;box-shadow:none}
+.bulles.over .bulle{border-width:2px}
+@media (max-width:560px){.bd.dyn{grid-template-columns:1fr;padding:6px}.bd.dyn .bd-case.large .bd-img > svg + svg{width:24%}.bd.dyn .bd-case.large .bulles.over .bulle{max-width:49%}}
+/* Personnage héros et kit d'images */
+.bd-img > svg.heros-fig{position:absolute;left:2%;bottom:0;width:30%;height:auto}
+.bd.dyn .bd-img > svg.heros-fig,.scene .bd-img > svg.heros-fig{width:32%}
+.bd.dyn .bd-case.large .bd-img > svg.heros-fig{width:18%}
+.bd-img.droite > svg.heros-fig{left:auto;right:2%;transform:scaleX(-1)}
+.bd-img.kit{aspect-ratio:300/220;overflow:hidden;background:var(--bd-sky)}
+.bd-img.kit.large{aspect-ratio:600/240}
+.bd-img.kit > img.fond-kit{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bd-img > img.heros-fig,.bd-img > img.perso-fig{position:absolute;bottom:2%;height:64%;width:auto;max-width:42%;object-fit:contain}
+.bd-img.kit.large > img.heros-fig,.bd-img.kit.large > img.perso-fig{height:70%}
+.bd-img > img.heros-fig{left:3%}
+.bd-img.droite > img.heros-fig{left:auto;right:3%;transform:scaleX(-1)}
+.bd-img > img.perso-fig.p-gauche{left:6%}
+.bd-img > img.perso-fig.p-centre{left:50%;transform:translateX(-50%)}
+.bd-img > img.perso-fig.p-droite{right:6%;transform:scaleX(-1)}
+.bd-img .sfx{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%) rotate(-8deg);font-family:Bangers,var(--font-head);font-size:clamp(1.5rem,5.5vw,2.4rem);letter-spacing:.03em;color:var(--bd-yellow);-webkit-text-stroke:1.6px var(--bd-ink);paint-order:stroke fill;pointer-events:none;white-space:nowrap}
+.bd-img.gpt{overflow:hidden;background:var(--bd-sky)}
+.bd-img.gpt > img.case-gpt{display:block;width:100%;height:auto}
+.planche{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.kit-slot{align-items:flex-start}
+.kit-thumb{width:96px;height:120px;flex:none;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;overflow:hidden;background:var(--bg);text-align:center;padding:4px}
+.kit-thumb.decor{width:150px;height:90px}
+.kit-thumb img{max-width:86px;max-height:110px;object-fit:contain}
+.kit-thumb.decor img{width:100%;height:100%;object-fit:cover}
+.kit-planche{border:2px dashed var(--line)}
+.kit-planche-mini{display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--line);padding-top:6px}
+.kit-poses{display:flex;flex-wrap:wrap;gap:6px}
+.kit-poses figure{margin:0;width:62px;text-align:center;font-size:.75rem}
+.kit-poses img{width:62px;height:80px;object-fit:contain;background:var(--bg);border-radius:6px}
+.kit-prompt{white-space:pre-wrap;font-size:.88rem;background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:6px;user-select:all}
+@media (max-width:560px){.bd.dyn .bd-case.large .bd-img > svg.heros-fig{width:24%}}
 @media (prefers-reduced-motion:no-preference){.bar > i{transition:width .3s}.btn,.tab,.choice{transition:border-color .15s,background-color .15s}}
 </style>
 
@@ -370,6 +439,8 @@ function makeTimer(minutes, label){
 const MAT_INFO={
   "Français":["fr",'<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6v13.5" stroke="currentColor" stroke-width="1.6"/>'],
   "Mathématiques":["ma",'<path d="M7 4v6M4 7h6M14 7h6M5 15l4 4M9 15l-4 4M14 15.5h6M14 18.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'],
+  "Histoire":["hi",'<path d="M7 4h10M7 20h10M8 4c0 5 8 6 8 8s-8 3-8 8M16 4c0 5-8 6-8 8s8 3 8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'],
+  "Géographie":["ge",'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16" fill="none" stroke="currentColor" stroke-width="1.4"/>'],
   "Histoire-Géographie":["hg",'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16" fill="none" stroke="currentColor" stroke-width="1.4"/>'],
   "Enseignement moral et civique":["emc",'<path d="M12 4v15M7 19h10M5 8h14M5 8l-2.5 5h5zM19 8l-2.5 5h5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>'],
   "Sciences et technologie":["sc",'<path d="M9.5 4h5M10.5 4v5l-5 9a1.5 1.5 0 0 0 1.3 2h10.4a1.5 1.5 0 0 0 1.3-2l-5-9V4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 15h8" stroke="currentColor" stroke-width="1.4"/>'],
@@ -384,7 +455,7 @@ function matInfo(m){ return MAT_INFO[m]||MAT_AUTRE; }
 function matIcon(m,small){ const [k,paths]=matInfo(m); return el("span",{class:"mat-ic"+(small?" sm":""),style:`background:var(--m-${k})`}, icon(paths)); }
 
 
-// ================= Héros des cours d'histoire-géo (personnage récurrent des mini BD) =================
+// ================= Héros des cours d'histoire et de géographie (personnage récurrent des mini BD) =================
 function dog(mood,o){ mood=mood+"_"+(++_mid); const furA=o.furA, furB=o.furB, ear=o.ear;
 return `<svg viewBox="0 0 120 120">${defs("d"+o.k+mood)}
 <defs><linearGradient id="db${o.k}${mood}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${furA}"/><stop offset="1" stop-color="${furB}"/></linearGradient></defs>
@@ -418,14 +489,18 @@ const C_={k:"c",furA:"#8b8f96",furB:"#6f737a",ear:"#4f535a",patch:"#a7abb2",scar
  prop:`<g transform="translate(86 70)"><rect width="18" height="24" rx="4" fill="#b89574"/><rect x="2" y="-4" width="14" height="6" rx="3" fill="#8a6748"/><path d="M4 8h10M4 13h10" stroke="#f3e6d1" stroke-width="1.5"/></g>`};
 
 const HEROS={
-  filou:{nom:"Filou", desc:"Filou, un petit chien beagle explorateur du temps, avec un chapeau d'explorateur et un sablier pour voyager d'une époque à l'autre", draw:(m)=>dog(m,A_)},
+  filou:{nom:"Filou", desc:"Filou, un petit chien beagle explorateur du temps, avec un chapeau d'explorateur et un sablier pour voyager d'une époque à l'autre", draw:(m)=>dog(m,A_), bd:(p)=>filouBD(p)},
   biscotte:{nom:"Biscotte", desc:"Biscotte, une petite chienne aviatrice avec des lunettes de pilote et une carte, qui survole les pays et les siècles", draw:(m)=>dog(m,B_)},
   gaston:{nom:"Gaston", desc:"Gaston, un petit chien gris reporter avec un carnet de notes, qui interroge les personnages", draw:(m)=>dog(m,C_)}
 };
-const HERO_MATIERES=["Histoire-Géographie"];
+const HERO_MATIERES=["Histoire","Géographie","Histoire-Géographie"];
+// Ancienne matière « Histoire-Géographie » (avant le 05/12/2026) : séparée en Histoire et Géographie.
+const GEO_MOTS=/g[ée]o|m[ée]tropole|urbain|urbanisation|continent|oc[ée]an|planisph|habiter|littoral|campagne|paysage|climat|relief|villes du monde/i;
+function matiereHG(o){ const t=S(o&&o.titre)+" "+S(o&&o.chapitre); return /histoire/i.test(S(o&&o.chapitre))&&!/g[ée]o/i.test(S(o&&o.chapitre)) ? "Histoire" : (GEO_MOTS.test(t)?"Géographie":"Histoire"); }
+function normMat(o){ return o&&o.matiere==="Histoire-Géographie" ? {...o, matiere:matiereHG(o)} : o; }
 function heroOf(matiere){ return HERO_MATIERES.includes(matiere) ? (HEROS[S(agent.heros)]||HEROS.filou) : null; }
 function heroSvg(h,joy){ const t=document.createElement("template"); t.innerHTML=h.draw(joy?"joy":"calm").trim(); const sv=t.content.firstChild; sv.setAttribute("aria-hidden","true"); return sv; }
-let courseHero=null; // héros du cours affiché (remplace le compagnon dans les cours d'histoire-géo)
+let courseHero=null; // héros du cours affiché (remplace le compagnon dans les cours d'histoire et de géographie)
 
 // ================= Compagnons (mascottes calmes, sans animation), choisis dans Confort =================
 let _mid=0;
@@ -553,7 +628,7 @@ function gardenPanel(){
 }
 
 // ================= Constantes de l'agent =================
-const MATIERES=["Français","Mathématiques","Histoire-Géographie","Enseignement moral et civique","Sciences et technologie","Anglais","Autre langue vivante","Arts plastiques","Éducation musicale","EPS"];
+const MATIERES=["Français","Mathématiques","Histoire","Géographie","Enseignement moral et civique","Sciences et technologie","Anglais","Autre langue vivante","Arts plastiques","Éducation musicale","EPS"];
 const PRINCIPES_ORIGINE=`Tu es un assistant pédagogique spécialisé dans l'adaptation de cours et de devoirs pour un élève de 6e présentant un trouble du spectre de l'autisme (TSA) et un TDAH.
 Tu t'adresses à un enfant de 12 ans autiste et TDAH, adapte le langage pour simplifier. Réponds en français.
 
@@ -583,11 +658,11 @@ function majPrincipes(t){ return S(t).replace(PHRASE_ANCIENNE,PHRASE_NOUVELLE).r
 const AGENT_DEFAUT={ principes:PRINCIPES_ORIGINE, consignesPlus:"", dessins:true, interactifs:true, nbExercices:4, pauseMin:5, guidage:"progressif", sections:[], maxEuros:0.30, bd:"hg", heros:"filou" };
 const PALETTE="var(--sky) ciel, var(--sea) et var(--sea-deep) eau, var(--land) herbe, var(--mountain) montagne, var(--soil) terre, var(--plant) plantes, var(--sun) soleil, var(--cloud) et var(--cloud-shade) nuages, var(--rain) pluie, var(--vapor) vapeur, var(--snow) neige, var(--ice) glace, var(--wood) bois, var(--stone) pierre, var(--skin) peau, var(--red), var(--yellow), var(--purple), var(--fg) texte, var(--muted) texte secondaire, var(--surface) fond clair";
 
-// Format choisi à chaque création : "bd" (mini BD) ou "classique". Par défaut : BD en histoire-géographie.
-function fmtDefaut(matiere){ return matiere==="Histoire-Géographie"?"bd":"classique"; }
+// Format choisi à chaque création : "bd" (mini BD) ou "classique". Par défaut : BD en histoire et en géographie.
+function fmtDefaut(matiere){ return HERO_MATIERES.includes(matiere)?"bd":"classique"; }
 function bdActive(ag,matiere,fmt){ if(fmt==="bd") return true; if(fmt==="classique") return false; return fmtDefaut(matiere)==="bd"; }
 function fmtField(id, getMatiere, obj){
-  const s=el("select",{id}, el("option",{value:"classique",text:"Classique (résumé, schéma, exercices)"}), el("option",{value:"bd",text:"Avec une mini BD qui raconte le cours"}));
+  const s=el("select",{id}, el("option",{value:"classique",text:"Classique (résumé, schéma, exercices)"}), el("option",{value:"bd",text:"Cours façon BD (créé par l'agent BD)"}));
   s.value=obj.format||fmtDefaut(getMatiere());
   s.addEventListener("change",()=>{ obj.format=s.value; obj.formatChoisi=true; });
   s.suivre=()=>{ if(!obj.formatChoisi){ obj.format=fmtDefaut(getMatiere()); s.value=obj.format; } };
@@ -597,11 +672,14 @@ function formatSpec(ag,matiere,fmt){
   const n=Math.min(6,Math.max(2,parseInt(ag.nbExercices,10)||4));
   const guid = ag.guidage==="tres" ? "Les exercices restent très guidés : chaque exercice a des étapes détaillées et un indice." : ag.guidage==="autonome" ? "Monte vite vers l'autonomie : seul le premier exercice est très guidé." : "Les exercices vont du plus guidé au plus autonome.";
   const inter = ag.interactifs ? `Utilise des exercices interactifs autocorrigés quand c'est possible : "qcm", "relier", "ranger". Le dernier exercice peut être de type "libre" (réponse écrite sur le cahier).` : `Tous les exercices sont de type "libre".`;
-  const dessin = ag.dessins ? `
+  const isBd=bdActive(ag,matiere,fmt), hb=isBd?heroOf(matiere):null;
+  const auto=agentBD.nbCases==="auto", nc=auto?0:Math.min(18,Math.max(3,parseInt(agentBD.nbCases,10)||6)), gpt=bdGpt();
+  const kf=gpt?`"bruitage": "1 à 3 mots en majuscules, ou chaîne vide", `:kitFields();
+  const dessin = (ag.dessins&&!isBd) ? `
 "illustration": un dessin façon schéma illustré, doux et pas surchargé :
   {"svg": "<svg viewBox='0 0 800 460' ...>grand dessin de la scène avec des numéros 1, 2, 3... dans des petits cercles aux bons endroits et des étiquettes courtes en texte</svg>",
    "etapes": [ {"titre": "Évaporation", "texte": "1 à 2 phrases courtes", "svg": "<svg viewBox='0 0 240 140' ...>petit dessin de cette étape seule</svg>"} ] }
-  Règles pour les dessins SVG : uniquement les éléments svg, g, path, circle, ellipse, rect, line, polyline, polygon, text, tspan, defs, linearGradient, stop, marker (pour les pointes de flèches, avec marker-end='url(#id)'). Pas de script, pas d'image, pas de lien, pas de <use>, pas de style. Utilise des guillemets simples dans le SVG. Couleurs : utilise seulement ces variables (elles s'adaptent au mode sombre) : ${PALETTE}. Formes simples et arrondies, contours fins (stroke-width 2 à 3), police font-family='Andika, sans-serif', textes de 14 à 18. Grand dessin : 5000 caractères maximum. Petits dessins : 1500 caractères maximum chacun. 3 à 5 étapes. Si le sujet ne se dessine pas bien (grammaire, calcul...), dessine un schéma visuel simple (boîtes arrondies, flèches, petits pictogrammes).`
+  Règles pour les dessins SVG : uniquement les éléments svg, g, path, circle, ellipse, rect, line, polyline, polygon, text, tspan, defs, linearGradient, stop, marker (pour les pointes de flèches, avec marker-end='url(#id)'). Pas de script, pas d'image, pas de lien, pas de <use>, pas de style. Utilise des guillemets simples dans le SVG. Couleurs : utilise seulement ces variables (elles s'adaptent au mode sombre) : ${isBd?PALETTE_BD+". Style BD : contours noirs épais stroke='var(--bd-ink)', aplats francs":PALETTE}. Formes simples et arrondies, contours fins (stroke-width 2 à 3), police font-family='Andika, sans-serif', textes de 14 à 18. Grand dessin : 5000 caractères maximum. Petits dessins : 1500 caractères maximum chacun. 3 à 5 étapes. Si le sujet ne se dessine pas bien (grammaire, calcul...), dessine un schéma visuel simple (boîtes arrondies, flèches, petits pictogrammes).`
   : `"illustration": null,`;
   const secs=A(ag.sections).filter(s=>S(s.nom).trim());
   const secSpec = secs.length ? `
@@ -612,11 +690,13 @@ function formatSpec(ag,matiere,fmt){
 "objectif": "objectif du jour en une phrase",
 "annonce": "changement de consigne ou d'organisation à annoncer, ou chaîne vide",
 "resume": ["5 lignes maximum, une idée par ligne"],
-${dessin}${bdActive(ag,matiere,fmt)?`
-"bd": une mini bande dessinée qui raconte l'essentiel du cours comme une petite histoire, en 3 ou 4 cases, avec 1 ou 2 personnages simples (enfants, habitants de l'époque, explorateur...) :
-  {"titre": "titre de la BD", "cases": [ {"recit": "1 phrase courte de narrateur (où, quand)", "svg": "<svg viewBox='0 0 300 200' ...>dessin de la scène, personnages ronds et simples, décor léger, SANS texte ni bulle dans le dessin</svg>", "heros": "réplique du héros, 12 mots maximum", "bulles": [{"qui": "prénom du personnage", "texte": "réplique de 12 mots maximum"}]} ] }
-${heroOf(matiere)?`  LE HÉROS de toutes les BD de cette matière est ${heroOf(matiere).desc}. Il est présent dans chaque case : il participe à l'histoire (il visite l'époque ou le lieu, pose des questions aux personnages) ou il commente ce qui se passe pour aider l'enfant à comprendre. Sa réplique va dans "heros". Ne dessine PAS ${heroOf(matiere).nom} dans le SVG : l'application l'ajoute elle-même en bas à gauche, donc laisse vide le coin en bas à gauche du dessin (environ 90 x 90).
-`:""}  Règles de la BD : langage simple et littéral, pas d'humour à double sens, pas de violence. Chaque case = une seule idée, dans l'ordre chronologique. 1 à 2 bulles par case. Mêmes règles SVG et mêmes couleurs que les dessins ci-dessus (seulement les variables de couleur). Chaque dessin de case : 1500 caractères maximum.`:""}
+${dessin}${isBd?`
+"bd": la BD qui raconte tout le cours, ${auto?"avec autant de cases qu'il faut (en général 8 à 16, 18 au maximum)":`en ${nc} cases environ`} :
+  {"titre": "titre de la BD", "style": "dynamique",${gpt?` "casting": [{"nom": "prénom", "apparence": "description visuelle précise et fixe : âge, cheveux, vêtements, couleurs"}],`:""} "cases": [ {"role": "debut" | "cours" | "lien" | "gag" | "fin", "recit": "1 phrase courte de narrateur (où, quand)", ${gpt?"":`"taille": "large" | "normale", `}${kf}"dessin": "ce qu'il faut dessiner, en 1 à 2 phrases courtes : une seule action, les personnages (3 au maximum) avec leur émotion, un décor simple, le cadrage", ${heroFieldsBd(hb)}"bulles": [{"qui": "prénom du personnage", "texte": "réplique de 12 mots maximum"}]} ] }
+${gpt?heroSpecGpt(hb):heroSpecBd(hb)+kitSpec()}${compagnonSpec(hb)}
+  Déroulé de la BD : case 1 (role "debut") : on découvre le lieu et l'époque. Ensuite, une case "cours" pour CHAQUE point important du cours, dans l'ordre : chaque point de l'essentiel a au moins une case, et une case ne traite qu'un seul point. Entre deux points, ajoute quand c'est utile une case "lien" (on se déplace, le temps passe, Filou fait le lien entre les deux idées) ou une case "gag" (un moment drôle, suivi tout de suite de la bonne information). Environ une case de lien ou de gag pour deux cases de cours. Dernière case (role "fin") : une fin drôle et la phrase qui résume la leçon.
+  CASES SIMPLES (l'enfant est TSA et TDAH, trop d'informations le fatigue) : chaque case montre UNE seule action et UNE seule idée. 1 à 3 personnages, jamais de foule. Le décor a 2 ou 3 éléments, sans petits détails à lire. Un seul objet important par case, bien visible. Pas de scène compliquée à comprendre, pas de double action. Si une idée demande plus, fais deux cases.
+  Règles de la BD : 1 à 2 bulles par case. ${gpt?"":`Mise en page de BD actuelle : 1 ou 2 cases "large" (la première pour situer le lieu en plan large, et souvent la dernière), les autres "normale". `}Varie les cadrages dans "dessin" (plan large, plan rapproché sur un visage, contre-plongée pour l'action). ${gpt?`NE FAIS AUCUN SVG : un illustrateur dessinera chaque case d'après "dessin", SANS AUCUN TEXTE ; l'application ajoutera elle-même les bulles et le bruitage. Donc "dessin" décrit tout ce qu'on voit, mais jamais un texte à écrire. Les personnages de "casting" gardent toujours la même apparence.`:`NE FAIS AUCUN SVG : le dessinateur de l'agent BD dessinera chaque case ensuite, d'après ton champ "dessin".`} Pas de "illustration" : la BD et le schéma suffisent.`:""}
 "schema": {"type": "tableau", "colonnes": ["..."], "lignes": [["..."]]} OU {"type": "liste", "elements": [{"texte": "...", "sous": ["..."]}]},
 "vocabulaire": [{"mot": "...", "definition": "définition simple et littérale"}],
 "essentiel": ["3 à 5 points"],
@@ -624,7 +704,8 @@ ${secSpec}
 "exercices": [
   {"titre": "Exercice 1 : ...", "type": "qcm" | "relier" | "ranger" | "libre", "niveau": "très guidé" | "guidé" | "autonome", "minutes": 8,
    "objectif": "un seul objectif", "consigne": "consigne littérale", "changement": "annonce si la façon de répondre change par rapport à l'exercice d'avant, sinon chaîne vide",
-   "exemple": {"enonce": "...", "etapes": ["..."]},
+   "exemple": {"enonce": "...", "etapes": ["..."]},${isBd&&agentBD.scenes!==false?`
+   "scene": {${kf}"dessin": "petite case de BD : un personnage demande de l'aide à l'enfant, sans donner la réponse (1 à 2 phrases)", ${heroFieldsBd(hb)}"bulles": [{"qui": "...", "texte": "12 mots maximum"}]}  (0 ou 1 bulle en plus du héros),`:""}
    pour "qcm" : "questions": [{"question": "...", "choix": ["...", "..."], "bonne": 0}],
    pour "relier" : "paires": [["élément de gauche", "élément de droite qui va avec"]],
    pour "ranger" : "elements": ["dans le BON ordre ; l'application mélange elle-même"],
@@ -637,6 +718,539 @@ ${secSpec}
 "ajustement": "question pour ajuster selon ce qui a fonctionné ou non"
 }
 Règles : exactement ${n} exercices. ${guid} ${inter} Le champ "exemple" (exemple résolu) est rempli seulement pour le premier exercice. Pause après chaque exercice sauf le dernier (pause_minutes 0 pour le dernier). Les réponses n'apparaissent que dans "corriges".`;
+}
+
+
+// ================= Agent BD : cours entiers façon bande dessinée (demande du parent, 01/12/2026) =================
+const POSES=["content","surpris","rigole","pense","court","explique"];
+// Filou version BD : trait noir épais, aplats francs, une pose par case.
+function filouBD(pose){
+  // Filou version BD (v2, 01/12/2026) : debout, de trois quarts, sourcils et grande bouche très expressifs.
+  const I="var(--bd-ink)", fur="#e09a55", furD="#9a5a2e", wh="#fffaf0", kaki="#d9c48f", hat="#c9a874", scarf="#e0604d", boot="#7a4a2a";
+  pose=POSES.includes(pose)&&pose!=="explique"?pose:"content";
+  const lim=(d,c,w)=>`<path d="${d}" stroke="${I}" stroke-width="${w+4}" fill="none"/><path d="${d}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
+  const main=(x,y)=>`<circle cx="${x}" cy="${y}" r="5.5" fill="${fur}" stroke="${I}" stroke-width="2.5"/>`;
+  const legs=pose==="court"
+    ? lim("M54 126l-12 16",fur,6)+lim("M68 126l14 10",fur,6)+`<ellipse cx="38" cy="145" rx="10" ry="5" fill="${boot}" stroke="${I}" stroke-width="2.5"/><ellipse cx="88" cy="139" rx="10" ry="5" fill="${boot}" stroke="${I}" stroke-width="2.5" transform="rotate(-25 88 139)"/>`
+    : lim("M54 126l-3 20",fur,6)+lim("M68 126l3 20",fur,6)+`<ellipse cx="48" cy="149" rx="10" ry="5" fill="${boot}" stroke="${I}" stroke-width="2.5"/><ellipse cx="74" cy="149" rx="10" ry="5" fill="${boot}" stroke="${I}" stroke-width="2.5"/>`;
+  const arms={
+    content:lim("M46 92q-12 10-4 22",fur,6)+main(43,114)+lim("M76 92l16-10",fur,6)+main(94,80)+`<g transform="translate(90 58)" stroke="${I}" stroke-width="2"><path d="M0 0h14M0 20h14" stroke-width="3"/><path d="M2 2q5 8 0 16h10q-5-8 0-16z" fill="#cfeaf8"/><path d="M4.5 16q2.5-3 5 0z" fill="#f5cf4f" stroke="none"/></g>`,
+    surpris:lim("M46 92l-14-24",fur,6)+main(31,66)+lim("M76 92l14-24",fur,6)+main(91,66),
+    rigole:lim("M46 92q0 18 16 20",fur,6)+main(63,112)+lim("M76 92l24 2",fur,6)+main(102,94),
+    pense:lim("M46 92q6 14 24 12",fur,6)+main(71,104)+lim("M76 92q12-6 6-16",fur,6)+main(80,76),
+    court:lim("M46 92l-18 10",fur,6)+main(27,103)+lim("M76 92l18-12",fur,6)+main(95,79)
+  }[pose];
+  const eyes={
+    content:`<ellipse cx="56" cy="46" rx="5" ry="6.5" fill="#fff" stroke="${I}" stroke-width="2.5"/><ellipse cx="71" cy="45" rx="5" ry="6.5" fill="#fff" stroke="${I}" stroke-width="2.5"/><circle cx="58" cy="47" r="2.6" fill="${I}"/><circle cx="73" cy="46" r="2.6" fill="${I}"/><path d="M49 37l11-2M65 35l11 2" stroke="${I}" stroke-width="3"/>`,
+    surpris:`<ellipse cx="55" cy="44" rx="6.5" ry="8.5" fill="#fff" stroke="${I}" stroke-width="2.5"/><ellipse cx="71" cy="43" rx="6.5" ry="8.5" fill="#fff" stroke="${I}" stroke-width="2.5"/><circle cx="55" cy="44" r="1.9" fill="${I}"/><circle cx="71" cy="43" r="1.9" fill="${I}"/><path d="M47 30q7-7 14-1M63 29q7-7 14 0" stroke="${I}" stroke-width="3" fill="none"/>`,
+    rigole:`<path d="M50 47q6-8 12 0M65 46q6-8 12 0" stroke="${I}" stroke-width="3.2" fill="none"/><path d="M49 35q6-4 12-1M65 33q6-3 12 1" stroke="${I}" stroke-width="3" fill="none"/>`,
+    pense:`<ellipse cx="56" cy="46" rx="5" ry="6.5" fill="#fff" stroke="${I}" stroke-width="2.5"/><ellipse cx="71" cy="45" rx="5" ry="6.5" fill="#fff" stroke="${I}" stroke-width="2.5"/><circle cx="55" cy="43" r="2.4" fill="${I}"/><circle cx="70" cy="42" r="2.4" fill="${I}"/><path d="M49 35q6-5 12-2M65 37h11" stroke="${I}" stroke-width="3" fill="none"/>`,
+    court:`<ellipse cx="56" cy="46" rx="5" ry="6" fill="#fff" stroke="${I}" stroke-width="2.5"/><ellipse cx="71" cy="45" rx="5" ry="6" fill="#fff" stroke="${I}" stroke-width="2.5"/><circle cx="59" cy="47" r="2.6" fill="${I}"/><circle cx="74" cy="46" r="2.6" fill="${I}"/><path d="M49 36l12 5M78 35l-12 5" stroke="${I}" stroke-width="3.2"/>`
+  }[pose];
+  const mouth={
+    content:`<path d="M68 71q11 6 21-3" stroke="${I}" stroke-width="2.8" fill="none"/>`,
+    surpris:`<ellipse cx="79" cy="74" rx="4.5" ry="6.5" fill="${I}"/>`,
+    rigole:`<path d="M65 68q13 16 26-2z" fill="${I}" stroke="${I}" stroke-width="2"/><path d="M72 75q5-4 10 0q-5 3-10 0z" fill="#f29bb2"/>`,
+    pense:`<path d="M70 73q4-3 8 0t8 0" stroke="${I}" stroke-width="2.8" fill="none"/>`,
+    court:`<path d="M66 68q13 12 25-2z" fill="#fff" stroke="${I}" stroke-width="2.5"/><path d="M67 69h23" stroke="${I}" stroke-width="1.5"/>`
+  }[pose];
+  const extra={
+    content:"",
+    surpris:`<path d="M60 4v10M42 10l5 8M80 10l-5 8" stroke="${I}" stroke-width="3.2"/><path d="M96 36q5 8 0 11q-5-3 0-11z" fill="#9fd3f0" stroke="${I}" stroke-width="1.8"/>`,
+    rigole:`<path d="M24 34l9 5M22 50h10M104 34l-9 5" stroke="${I}" stroke-width="3"/>`,
+    pense:`<circle cx="94" cy="22" r="3" fill="#fff" stroke="${I}" stroke-width="2"/><circle cx="104" cy="11" r="6" fill="#fff" stroke="${I}" stroke-width="2"/><path d="M101 9q3-3 6 0q1 3-3 4v2" stroke="${I}" stroke-width="1.8" fill="none"/>`,
+    court:`<path d="M2 70h18M0 88h22M6 106h16" stroke="${I}" stroke-width="3.2"/><path d="M14 146q8-8 16 0q-8 4-16 0z" fill="#e7d9c3" stroke="${I}" stroke-width="2"/>`
+  }[pose];
+  return `<svg viewBox="0 0 120 160" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round">${extra}
+<ellipse cx="62" cy="152" rx="32" ry="5" fill="${I}" opacity=".18"/>
+<g ${pose==="court"?'transform="rotate(-8 60 100)"':""}>
+${lim("M44 118q-18-4-16-26",fur,5)}<circle cx="28" cy="91" r="4" fill="${wh}" stroke="${I}" stroke-width="2"/>
+${legs}
+<path d="M44 112h34l3 16H41z" fill="#8a7a55" stroke="${I}" stroke-width="3"/>
+<path d="M46 86q15-6 30 0l4 30H42z" fill="${kaki}" stroke="${I}" stroke-width="3"/><path d="M66 98h8v7h-8z" fill="none" stroke="${I}" stroke-width="1.5"/><path d="M64 86q8-1 12 0l4 30H66z" fill="${I}" opacity=".15"/><path d="M52 96q2 8 0 16M58 104l2 8" stroke="${I}" stroke-width="1.2" fill="none"/>
+${arms}
+<path d="M48 84q13 8 27 0l2 7q-16 9-31 0z" fill="${scarf}" stroke="${I}" stroke-width="2.5"/><path d="M52 90l-6 14 9-4z" fill="${scarf}" stroke="${I}" stroke-width="2"/>
+<path d="M40 36c-12 6-14 30-4 38 6-4 8-18 8-30z" fill="${furD}" stroke="${I}" stroke-width="3"/>
+<path d="M80 34c9 4 12 24 5 32-5-4-7-14-7-24z" fill="${furD}" stroke="${I}" stroke-width="3"/>
+<ellipse cx="62" cy="50" rx="23" ry="22" fill="${fur}" stroke="${I}" stroke-width="3"/>
+<path d="M59 29q4-2 7 0l2 22h-9z" fill="${wh}"/><path d="M72 31q14 8 12 28q-6 6-10 4q8-16-2-32z" fill="${I}" opacity=".15"/>
+<path d="M64 56q18-8 28 3q5 11-6 15q-13 5-23-2z" fill="${wh}" stroke="${I}" stroke-width="2.8"/><path d="M80 70q8-2 10-8q2 8-5 11z" fill="${I}" opacity=".12"/>
+<ellipse cx="90" cy="58" rx="5.5" ry="4.2" fill="${I}"/><circle cx="88" cy="56.5" r="1.4" fill="#fff"/>
+${eyes}${mouth}
+<g transform="rotate(-12 62 28)"><path d="M44 29q18-26 36 0z" fill="${hat}" stroke="${I}" stroke-width="3"/><rect x="34" y="27" width="56" height="6" rx="3" fill="${hat}" stroke="${I}" stroke-width="2.5"/><path d="M47 23h30" stroke="${furD}" stroke-width="4"/></g>
+</g></g></svg>`;
+}
+function heroBd(h,pose){ if(!h.bd) return heroSvg(h,pose==="rigole"); const t=document.createElement("template"); t.innerHTML=h.bd(pose).trim(); return t.content.firstChild; }
+function heroIn(k,h,dyn,last){
+  if(!h) return null;
+  if(!dyn){ const sv=heroSvg(h,last); sv.setAttribute("class","heros-fig"); return sv; }
+  const pose=POSES.includes(k.pose_heros)?k.pose_heros:(last?"rigole":"content");
+  if(h.nom==="Filou"){ const im=kitImg("filou_"+pose,"heros-fig")||kitImg("filou_content","heros-fig"); if(im) return im; }
+  const sv=heroBd(h,pose); sv.setAttribute("class","heros-fig"); return sv;
+}
+function bdBulles(k,h,over){
+  // over : bulles posées dans la case, comme une vraie BD. La bulle du héros est de son côté, les autres en face.
+  const ch=k.cote_heros==="droite"?"d":"g", ca=ch==="d"?"g":"d";
+  const nom=(t)=>el("b",{text:over?t:t+" : "});
+  return (A(k.bulles).length||S(k.heros))?el("div",{class:"bulles"+(over?" over":"")},
+    S(k.heros)&&h?el("p",{class:"bulle heros "+(over?ch:"")}, nom(h.nom), S(k.heros)):null,
+    A(k.bulles).map(b=>el("p",{class:"bulle "+(over?(h?ca:"g"):"")}, nom(S(b.qui)), S(b.texte)))):null;
+}
+function fondVide(){ return cleanSvg(`<svg viewBox="0 0 300 220"><rect width="300" height="220" fill="var(--bd-sky)"/><path d="M0 178Q150 166 300 178V220H0z" fill="var(--bd-grass)" stroke="var(--bd-ink)" stroke-width="3"/></svg>`,"Case sans dessin"); }
+function renderBd(c){
+  const bd=c.bd, dyn=bd.style==="dynamique", h=heroOf(c.matiere), cases=A(bd.cases);
+  return [el("p",{class:"note",text:"Lis les cases dans l'ordre, de 1 à "+cases.length+"."}),
+    el("div",{class:"bd"+(dyn?" dyn":"")}, cases.map((k,i)=>el("figure",{class:"bd-case"+(dyn&&k.taille==="large"&&!k.img?" large":""),style:"margin:0"},
+      el("div",{class:"recit"}, el("span",{class:"num",text:String(i+1)}), S(k.recit)),
+      panelVisuel(k,h,dyn,i===cases.length-1,dyn&&k.taille==="large"&&!k.img,"Case "+(i+1)),
+      dyn?null:bdBulles(k,h))))];
+}
+function bdSpeech(c){ const h=heroOf(c.matiere); return txt(A(c.bd.cases).map((k,i)=>txt(`Case ${i+1}.`, k.recit, S(k.heros)&&h?`${h.nom} dit : ${k.heros}`:null, A(k.bulles).map(b=>`${b.qui} dit : ${b.texte}`)))); }
+// Petite case de BD au début d'un exercice.
+function sceneEl(s,c){
+  if(!s||!(s.svg||s.dessin||s.decor||s.img)) return null; const h=heroOf(c.matiere);
+  return el("figure",{class:"scene",style:"margin:0"},
+    panelVisuel(s,h,true,false,false,"Dessin de l'exercice"));
+}
+
+const PRINCIPES_BD=`Tu es l'agent BD de l'application. Tu crées des cours entiers façon bande dessinée pour un élève de 6e présentant un trouble du spectre de l'autisme (TSA) et un TDAH. Tu es à la fois pédagogue, scénariste et dessinateur. Tu t'adresses directement à l'enfant, qui a 12 ans. Réponds en français.
+
+1. L'adaptation passe avant tout le reste
+- Phrases courtes, une idée par phrase. Définis les mots difficiles.
+- Langage littéral : pas d'expression figurée, pas d'ironie, pas de sous-entendu, pas de jeu de mots à double sens.
+- Structure prévisible : chaque cours suit toujours le même ordre. Un seul objectif à la fois.
+- Découpe les tâches en 3 à 4 étapes maximum, avec un temps estimé. Propose des pauses entre les exercices.
+- Annonce clairement tout changement de consigne ou d'organisation.
+- Pas de violence, pas de scène qui fait peur, pas de moquerie d'un personnage.
+- Ton bienveillant, joyeux et encourageant, jamais infantilisant.
+
+2. Le cours façon BD
+- Le même contenu qu'un cours classique, dans cet ordre : résumé en 5 lignes maximum, mini BD qui raconte tout le cours, schéma, l'essentiel en 3 à 5 points, exercices progressifs avec un exemple résolu au début, corrigés séparés à la fin.
+- La BD raconte tout le cours comme une histoire, dans l'ordre. Case 1 : on découvre la situation (où, quand). Ensuite, une case par point du cours. Entre deux points, des cases de lien ou des cases drôles font la transition. Dernière case : une fin drôle et la phrase qui résume la leçon.
+- Chaque exercice commence par une petite case de BD : un personnage demande de l'aide à l'enfant. La consigne reste écrite en dessous, claire et littérale. La case ne donne jamais la réponse.
+- Des gags visuels ou de situation, surtout dans les cases de transition : une glissade, un animal qui court après le héros, un trou trop grand. Juste après un gag, un personnage dit clairement la bonne information. Un gag ne doit jamais laisser une idée fausse.
+- Bulles de 12 mots maximum. Un mot difficile est expliqué dans la case.
+
+3. Le style de dessin
+- BD d'humour scolaire dynamique, comme celles que lisent les ados de 11 à 13 ans. Pas de style bébé ni « mignon ». Trait noir épais et vif. Grands personnages aux proportions d'ados de BD : long nez, grande bouche, sourcils épais, cheveux en bataille. Les émotions restent très faciles à reconnaître.
+- Poses en mouvement, traits de vitesse, gouttes de surprise, petits bruitages (BOING, ZIOU, PAF).
+- Couleurs franches mais pas criardes, en aplats, sans dégradé. Décor simple : 2 ou 3 éléments, pas de fouillis.
+- Tu inventes tes propres personnages. Tu ne copies jamais les personnages, les noms ni les dessins d'une BD existante.
+
+Si tu n'es pas certain d'un point du programme de 6e, dis-le clairement et ne l'invente pas.
+Tu n'es pas un professionnel de santé ni un substitut à l'enseignant ou aux soignants : oriente vers eux pour toute question de suivi ou d'accompagnement.
+Termine en proposant d'ajuster selon ce qui a fonctionné ou non pour l'enfant.`;
+const MILO_APPARENCE="garçon de 12 ans, mince, cheveux blond foncé courts en épis, lunettes rondes en écaille marron, taches de rousseur, veste en jean ouverte, t-shirt rose, jean bleu retroussé, baskets bleu marine à bandes crème";
+const AGENT_BD_DEFAUT={ principes:PRINCIPES_BD, consignesPlus:"", nbCases:"auto", scenes:true, dessinateur:"chatgpt", compagnon:"Milo", compagnonApparence:MILO_APPARENCE };
+// Compagnon d'aventure de Filou : l'enfant lui-même (demande de Ben du 01/12/2026), pour l'intéresser davantage.
+function compagnon(){ const n=S(agentBD.compagnon).trim().slice(0,30); return n?{nom:n, apparence:S(agentBD.compagnonApparence).trim().slice(0,400)}:null; }
+function compagnonSpec(h){
+  const c=compagnon(); if(!h||!c) return "";
+  return `  LE COMPAGNON de ${h.nom} dans toutes les BD est ${c.nom} : c'est l'élève de 12 ans qui lit la BD, dessiné dans l'histoire. Il vit l'aventure avec ${h.nom}, dans presque chaque case. Il est curieux, courageux et sympathique ; il pose des questions et trouve des réponses. Il n'est jamais ridiculisé, et il ne se trompe jamais de façon humiliante. Écris "qui": "${c.nom}" pour ses bulles. N'invente pas d'autre enfant compagnon ; des gens de l'époque peuvent apparaître, mais restent secondaires.${bdGpt()?` Dans "casting", mets ${c.nom} en premier, avec "apparence": "${c.apparence?c.apparence.replace(/"/g,"'"):"comme sur l'image de référence"}".`:""}
+`;
+}
+// Réglages enregistrés avant le 01/12/2026 (sans « dessinateur ») : on passe au nouveau fonctionnement voulu par Ben.
+function agentBDFrom(d){ const o={...AGENT_BD_DEFAUT,...(d||{})}; if(typeof o.compagnon!=="string") o.compagnon="Milo"; if(o.compagnon==="Milo"&&!S(o.compagnonApparence).trim()) o.compagnonApparence=MILO_APPARENCE; if(!d||!d.dessinateur){ o.dessinateur="chatgpt"; o.nbCases="auto"; } if(o.nbCases!=="auto") o.nbCases=Math.min(18,Math.max(3,parseInt(o.nbCases,10)||6)); if(!["chatgpt","claude"].includes(o.dessinateur)) o.dessinateur="chatgpt"; return o; }
+function bdGpt(){ return agentBD.dessinateur!=="claude"; }
+let agentBD={...AGENT_BD_DEFAUT}, agentBDDirty=false;
+const PALETTE_BD="var(--bd-ink) encre noire des contours, var(--bd-paper) fond papier, var(--bd-sky) ciel clair, var(--bd-sky-top) haut du ciel, var(--bd-sunset) lumière du soir, var(--bd-hill) collines proches, var(--bd-hill-far) collines lointaines, var(--bd-shade) ombres (toujours avec opacity 0.12 à 0.2), var(--bd-grass) herbe, var(--bd-ground) terre, var(--bd-red), var(--bd-orange), var(--bd-yellow), var(--bd-green), var(--bd-blue), var(--bd-purple), var(--bd-pink), var(--bd-brown), var(--bd-skin) peau, var(--bd-grey), var(--bd-white)";
+const DESSIN_BD=`Rendu de BD actuelle, pas un dessin simpliste :
+- Personnages GRANDS aux proportions d'ados de BD d'humour : tête un peu grande, corps allongé, long nez, grande bouche très expressive, sourcils épais, cheveux en bataille, mains à 4 doigts, vêtements avec des plis. PAS de style bébé ou « mignon ». Poses exagérées et en mouvement.
+- Cadrage de cinéma : plan large pour situer, plan rapproché (personnage coupé à la taille par le bord du cadre) pour l'émotion, contre-plongée pour l'action. Un personnage peut sortir du cadre.
+- Profondeur : 3 plans. Arrière-plan clair et peu contrasté (collines lointaines, ciel), sans contour ou avec un contour fin. Plan moyen avec 2 à 4 détails de décor qui montrent l'époque ou le lieu. Premier plan avec les personnages.
+- Lumière : ciel en dégradé (linearGradient du haut var(--bd-sky-top) vers le bas var(--bd-sky), ou var(--bd-sunset) le soir). Ombres en aplats : sur chaque personnage et chaque objet, une forme d'ombre du côté droit, fill='var(--bd-shade)' opacity='0.16'. Une ombre au sol (ellipse) sous chaque personnage.
+- Trait : contours extérieurs stroke='var(--bd-ink)' de 3 à 3.5, détails intérieurs (plis, textures) de 1.2 à 1.8, stroke-linejoin='round', stroke-linecap='round'.
+- Mouvement : traits de vitesse, nuages de poussière, gouttes de surprise, petits éclats.
+- Le HAUT de la case (les 40 % du haut) reste un fond simple (ciel, mur) : l'application y pose les bulles.
+- Au plus 1 bruitage : un <text> de 1 à 3 mots en majuscules, au milieu de la case, font-family='Bangers, Andika, sans-serif', font-size 24 à 34, fill d'une couleur franche, stroke='var(--bd-ink)' stroke-width='1.5'. Aucun autre texte : les phrases vont dans les bulles.
+- Couleurs : seulement ces variables : ${PALETTE_BD}. Les dégradés utilisent aussi ces variables dans stop-color.`;
+function heroSpecBd(h){
+  return h?`  LE HÉROS de toutes les BD de cette matière est ${h.desc}. Il est présent dans chaque case et dans chaque petite case d'exercice : il visite l'époque ou le lieu, pose des questions, ou explique ce qui se passe. Sa réplique va dans "heros". Ne dessine PAS ${h.nom} : l'application l'ajoute elle-même dans la pose "pose_heros" (content, surpris, rigole, pense, court ou explique), en bas à gauche ou en bas à droite selon "cote_heros". Laisse vide ce coin du dessin (environ 100 de large x 130 de haut). Choisis la pose qui va avec la case (surpris pendant un gag, rigole à la fin).
+`:"";
+}
+function heroSpecGpt(h){
+  return h?`  LE HÉROS de toutes les BD de cette matière est ${h.desc}. Il est présent dans chaque case et dans chaque petite case d'exercice : il visite l'époque ou le lieu, pose des questions, ou explique ce qui se passe. Sa réplique va dans "heros". L'illustrateur le dessine dans la case : dans "dessin", dis où il est et décris sa pose et son émotion. "cote_heros" dit de quel côté de la case il se trouve (sa bulle sera de ce côté). "pose_heros" résume son émotion.
+`:"";
+}
+function heroFieldsBd(h){ return h?`"heros": "réplique de ${h.nom}, 12 mots maximum", "pose_heros": "content" | "surpris" | "rigole" | "pense" | "court" | "explique", "cote_heros": "gauche" | "droite", `:""; }
+
+// Exemple de cours façon BD, écrit en suivant les consignes de l'agent BD.
+const EXEMPLE_BD=(()=>{
+  const I="var(--bd-ink)", P="var(--bd-skin)";
+  const herbe=(w,h)=>`<path d="M${w*.07} ${h-20}l4-7 3 7M${w*.4} ${h-10}l4-8 3 8M${w*.8} ${h-22}l4-6 3 6" stroke="${I}" stroke-width="1.2" fill="none"/>`;
+  const ciel=(id,soir)=>`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--bd-${soir?"sunset":"sky-top"})"/><stop offset="1" stop-color="var(--bd-sky)"/></linearGradient></defs>`;
+  const fond=(id,soir)=>ciel(id,soir)+`<rect width="300" height="220" fill="url(#${id})"/><path d="M0 150Q60 128 130 146T300 140V220H0z" fill="var(--bd-hill-far)"/><path d="M0 168Q90 150 180 164T300 160V220H0z" fill="var(--bd-hill)" stroke="${I}" stroke-width="1.2"/><path d="M0 182Q150 170 300 182V220H0z" fill="var(--bd-grass)" stroke="${I}" stroke-width="3"/>`+herbe(300,220);
+  const fondL=(id,soir)=>ciel(id,soir)+`<rect width="600" height="240" fill="url(#${id})"/><path d="M0 160Q120 130 260 152T600 145V240H0z" fill="var(--bd-hill-far)"/><path d="M0 180Q180 158 360 176T600 170V240H0z" fill="var(--bd-hill)" stroke="${I}" stroke-width="1.2"/><path d="M0 198Q300 186 600 198V240H0z" fill="var(--bd-grass)" stroke="${I}" stroke-width="3"/>`+herbe(600,240);
+  const ombre=(x,y,rx)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${rx/5}" fill="var(--bd-shade)" opacity=".18"/>`;
+  const villageois=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" stroke="${I}" stroke-width="2" stroke-linejoin="round">${ombre(0,0,16)}<path d="M-5-30v28M5-30v28" stroke-width="5" stroke-linecap="round"/><path d="M-11-66q11-5 22 0l5 36h-32z" fill="var(--bd-green)"/><path d="M2-66q6 0 9 1l5 35H6z" fill="var(--bd-shade)" opacity=".16" stroke="none"/><circle cx="0" cy="-76" r="10" fill="${P}"/><path d="M-10-80q10-12 20 0" fill="${I}"/><path d="M-12-92q12-10 24 0l-2 6h-20z" fill="var(--bd-orange)"/><path d="M11-62l6-24" stroke-width="4" stroke-linecap="round"/></g>`;
+  const sfx=(x,y,t,r,c,s)=>`<text x="${x}" y="${y}" font-family="Bangers, Andika, sans-serif" font-size="${s||28}" fill="${c}" stroke="${I}" stroke-width="1.5" transform="rotate(${r} ${x} ${y})">${t}</text>`;
+  const lim=(d,c,w)=>`<path d="${d}" stroke="${I}" stroke-width="${w+4}" fill="none"/><path d="${d}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
+  const main=(x,y)=>`<circle cx="${x}" cy="${y}" r="4.5" fill="${P}" stroke="${I}" stroke-width="2.2"/>`;
+  // Nour, 12 ans : grande, cheveux en bataille, grande bouche expressive
+  const nour=(x,y,mood,arm)=>{
+    const bras=arm==="haut"?lim("M14-78l16-26",P,5)+main(31,-106)+lim("M-14-78q-8 14-4 30",P,5)+main(-18,-46)
+      :arm==="tend"?lim("M14-78l26 6",P,5)+main(42,-71)+lim("M-14-78q-8 14-4 30",P,5)+main(-18,-46)
+      :lim("M-14-78q-8 14-4 30",P,5)+main(-18,-46)+lim("M14-78q8 14 4 30",P,5)+main(18,-46);
+    const yeux=mood==="rit"?`<path d="M-10-101q4-5 8 0M2-102q4-5 8 0" stroke="${I}" stroke-width="2.8" fill="none"/><path d="M-11-110q5-4 10-1M1-111q5-3 10 1" stroke="${I}" stroke-width="2.5" fill="none"/>`
+      :mood==="surprise"?`<circle cx="-5" cy="-101" r="5" fill="#fff" stroke="${I}" stroke-width="2.2"/><circle cx="7" cy="-102" r="5" fill="#fff" stroke="${I}" stroke-width="2.2"/><circle cx="-5" cy="-101" r="1.7" fill="${I}"/><circle cx="7" cy="-102" r="1.7" fill="${I}"/><path d="M-11-112q5-5 11-1M2-113q5-4 11 0" stroke="${I}" stroke-width="2.5" fill="none"/>`
+      :`<ellipse cx="-4" cy="-101" rx="2.6" ry="3.6" fill="${I}"/><ellipse cx="7" cy="-102" rx="2.6" ry="3.6" fill="${I}"/><path d="M-10-108l8-1M2-109l8 1" stroke="${I}" stroke-width="2.5"/>`;
+    const bouche=mood==="rit"?`<path d="M-8-90q10 14 19-1z" fill="${I}"/><path d="M-3-84q4-3 8 0z" fill="#f29bb2"/>`
+      :mood==="surprise"?`<ellipse cx="2" cy="-87" rx="3.8" ry="5.5" fill="${I}"/>`
+      :`<path d="M-6-89q8 7 15-1" stroke="${I}" stroke-width="2.5" fill="none"/>`;
+    return `<g transform="translate(${x} ${y})" stroke-linecap="round" stroke-linejoin="round">${ombre(0,-1,24)}${lim("M-7-40v32",P,5)+lim("M7-40v32",P,5)}<ellipse cx="-9" cy="-4" rx="8" ry="4" fill="var(--bd-brown)" stroke="${I}" stroke-width="2.2"/><ellipse cx="10" cy="-4" rx="8" ry="4" fill="var(--bd-brown)" stroke="${I}" stroke-width="2.2"/><path d="M-15-82q15-6 30 0l7 46h-44z" fill="var(--bd-orange)" stroke="${I}" stroke-width="3"/><path d="M3-83q7 0 12 1l7 46H8z" fill="var(--bd-shade)" opacity=".16"/><path d="M-6-70l-3 26M6-62l2 18" stroke="${I}" stroke-width="1.2" fill="none"/><path d="M-17-56h34" stroke="var(--bd-brown)" stroke-width="3"/>${bras}<path d="M-14-108q-18 4-13 24q7-9 11-15z" fill="${I}"/><ellipse cx="0" cy="-98" rx="15" ry="17" fill="${P}" stroke="${I}" stroke-width="3"/><path d="M6-113q12 8 8 30q-3 2-7 1q7-14-1-31z" fill="var(--bd-shade)" opacity=".14"/><path d="M-7-80q7 6 14 0" stroke="var(--bd-red)" stroke-width="2" fill="none"/><path d="M8-99q10 1 3 8" fill="${P}" stroke="${I}" stroke-width="2.5"/><path d="M-16-100q-2-22 18-22q16 0 16 18l-6-6-3 6-5-8-5 7-6-7-4 8z" fill="${I}"/>${yeux}${bouche}</g>`;
+  };
+  const hutte=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" stroke="${I}" stroke-width="3" stroke-linejoin="round"><path d="M-30 0V-34H30V0z" fill="var(--bd-ground)"/><path d="M-38-30L0-68L38-30z" fill="var(--bd-yellow)"/><path d="M-20-40L0-60M10-50L18-42" stroke-width="1.5"/><rect x="-8" y="-22" width="16" height="22" rx="8" fill="${I}"/><path d="M10-34H30V0H10z" fill="var(--bd-shade)" opacity=".16" stroke="none"/><path d="M0-68L38-30H10z" fill="var(--bd-shade)" opacity=".14" stroke="none"/><path d="M-26-12h9M14-22h9M-24-26h7" stroke-width="1.2"/><ellipse cx="6" cy="1" rx="42" ry="5" fill="var(--bd-shade)" opacity=".18" stroke="none"/></g>`;
+  const mouton=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})" stroke="${I}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${ombre(-4,1,28)}<path d="M-14 0l-6-14M12 0l8-14" stroke-width="4"/><path d="M-24-18a10 10 0 0 1 8-16a12 12 0 0 1 20-4a12 12 0 0 1 20 6a10 10 0 0 1 0 18a12 12 0 0 1-20 4a12 12 0 0 1-22 0a10 10 0 0 1-6-8z" fill="var(--bd-white)"/><path d="M-26-12q22 10 46 2q0 6-6 8a12 12 0 0 1-20 4a12 12 0 0 1-22 0z" fill="var(--bd-shade)" opacity=".14" stroke="none"/><ellipse cx="-31" cy="-30" rx="11" ry="9" fill="${I}"/><circle cx="-35" cy="-32" r="3.5" fill="var(--bd-white)" stroke="none"/><circle cx="-36" cy="-32" r="1.6" fill="${I}" stroke="none"/><path d="M-38-24q4 3 8 0" stroke="var(--bd-white)" stroke-width="1.5" fill="none"/></g>`;
+  const ble=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})" stroke="${I}" stroke-width="2"><path d="M0 0V-30"/><ellipse cx="0" cy="-34" rx="3.5" ry="7" fill="var(--bd-yellow)"/></g>`;
+  const svg=(s)=>`<svg viewBox="0 0 300 220">${s}</svg>`;
+  const svgL=(s)=>`<svg viewBox="0 0 600 240">${s}</svg>`;
+  const portail=(x,y)=>`<defs><radialGradient id="c1p"><stop offset="0" stop-color="var(--bd-white)"/><stop offset=".5" stop-color="var(--bd-purple)" stop-opacity=".7"/><stop offset="1" stop-color="var(--bd-purple)" stop-opacity="0"/></radialGradient></defs><circle cx="${x}" cy="${y}" r="46" fill="url(#c1p)"/><circle cx="${x}" cy="${y}" r="24" fill="var(--bd-purple)" stroke="${I}" stroke-width="3"/><path d="M${x} ${y}m-14 0a14 14 0 1 1 14 14a8 8 0 1 1-8-8" stroke="var(--bd-white)" stroke-width="3" fill="none"/><path d="M${x-30} ${y-30}l-8-8M${x+32} ${y-28}l8-9M${x+36} ${y+20}l10 4" stroke="${I}" stroke-width="2.5"/>`;
+  return {
+    titre:"Les premiers agriculteurs (le Néolithique)", matiere:"Histoire", exemple:true,
+    objectif:"Comprendre comment les humains deviennent agriculteurs et éleveurs.",
+    annonce:"",
+    resume:["Il y a très longtemps, les humains chassent et cueillent leur nourriture.","Ils changent souvent de place : ils sont nomades.","Il y a environ 10 000 ans, ils commencent à cultiver des plantes : c'est l'agriculture.","Ils gardent aussi des animaux : c'est l'élevage.","Ils restent au même endroit et construisent des villages : ils deviennent sédentaires."],
+    bd:{titre:"Filou chez les premiers fermiers", style:"dynamique", cases:[
+      {recit:"Il y a environ 10 000 ans. Filou arrive au Proche-Orient.", taille:"large", pose_heros:"surpris", cote_heros:"gauche",
+       svg:svgL(fondL("c1g")+hutte(372,198,0.8)+hutte(452,194,0.62)+hutte(540,200,0.9)+villageois(415,206,0.72)+villageois(492,204,0.6)+[236,250,264,278].map((x,i)=>ble(x,214+(i%2)*3,1.3)).join("")+portail(178,168)+nour(320,234,"content","haut")+sfx(118,132,"ZIOUUU !",-10,"var(--bd-yellow)",34)),
+       heros:"Oh ! Ici, les gens habitent dans des maisons !",
+       bulles:[{qui:"Nour",texte:"Bonjour ! Moi, c'est Nour. Bienvenue dans mon village."}]},
+      {recit:"Nour sème du blé. Semer veut dire : mettre des graines dans la terre.", pose_heros:"court", cote_heros:"droite",
+       svg:svg(fond("c2g")+`<g transform="translate(80 268) scale(1.38) translate(-80 -268)">`+nour(80,268,"surprise","tend")+`</g>`+`<ellipse cx="190" cy="206" rx="34" ry="9" fill="${I}"/><path d="M160 206q30 8 62-2" stroke="var(--bd-ground)" stroke-width="4" fill="none"/><g fill="var(--bd-ground)" stroke="${I}" stroke-width="2.5"><circle cx="166" cy="150" r="8"/><circle cx="190" cy="124" r="6"/><circle cx="216" cy="140" r="7"/><circle cx="148" cy="122" r="5"/><circle cx="204" cy="104" r="4"/></g><path d="M172 196q-8-22 0-42M202 196q8-22 4-44" stroke="${I}" stroke-width="1.6" fill="none" stroke-dasharray="4 4"/><path d="M128 94q5 8 0 11q-5-3 0-11z" fill="var(--bd-sky)" stroke="${I}" stroke-width="1.8"/>`+sfx(116,180,"GRAT GRAT !",-6,"var(--bd-orange)",30)),
+       heros:"Je t'aide ! Je creuse très vite !",
+       bulles:[{qui:"Nour",texte:"Merci ! Mais un petit trou suffit pour une graine."}]},
+      {recit:"Les gens gardent aussi des animaux : c'est l'élevage.", pose_heros:"surpris", cote_heros:"gauche",
+       svg:svg(fond("c3g")+`<g stroke="${I}" stroke-width="2.5" fill="var(--bd-brown)"><rect x="200" y="146" width="7" height="40" rx="2"/><rect x="236" y="146" width="7" height="40" rx="2"/><rect x="272" y="146" width="7" height="40" rx="2"/><rect x="192" y="156" width="108" height="6"/><rect x="192" y="170" width="108" height="6"/></g>`+nour(258,198,"rit","bas").replace('translate(258 198)','translate(258 198) scale(.82)')+`<g fill="var(--bd-white)" stroke="${I}" stroke-width="2" opacity=".85"><circle cx="232" cy="204" r="9"/><circle cx="246" cy="200" r="7"/><circle cx="222" cy="198" r="6"/></g><path d="M200 166h30M206 182h26M200 198h30" stroke="${I}" stroke-width="3" stroke-linecap="round"/>`+mouton(160,214,1.62)+`<path d="M112 128c-4-6 4-10 6-4c2-6 10-2 6 4l-6 6z" fill="var(--bd-pink)" stroke="${I}" stroke-width="2"/>`+sfx(104,108,"BÊÊÊ !",-12,"var(--bd-white)",34)),
+       heros:"Ce mouton me court après ! Il veut jouer !",
+       bulles:[{qui:"Nour",texte:"On élève des moutons pour leur laine et leur lait."}]},
+      {recit:"Les gens restent au même endroit, près de leurs champs.", taille:"large", pose_heros:"rigole", cote_heros:"droite",
+       svg:svgL(fondL("c4g",true)+`<circle cx="300" cy="150" r="26" fill="var(--bd-yellow)" opacity=".9"/>`+fondL("c4x",true).slice(0,0)+`<path d="M0 180Q180 158 360 176T600 170V240H0z" fill="var(--bd-hill)" stroke="${I}" stroke-width="1.2"/><path d="M0 198Q300 186 600 198V240H0z" fill="var(--bd-grass)" stroke="${I}" stroke-width="3"/>`+hutte(64,200,0.85)+hutte(142,196,0.62)+villageois(188,206,0.72)+[226,240,254,268,282,296].map((x,i)=>ble(x,206+(i%2)*3,1.4)).join("")+nour(360,234,"content","tend")+`<g stroke="${I}" stroke-width="3" stroke-linejoin="round">${ombre(422,232,20)}<path d="M406 220h32q-2 12-16 12t-16-12z" fill="var(--bd-brown)"/><path d="M424 220h14q-2 12-16 12z" fill="var(--bd-shade)" opacity=".18" stroke="none"/></g><path d="M414 212q-4-7 0-14M428 212q-4-7 0-14" stroke="${I}" stroke-width="2" fill="none" stroke-linecap="round"/>`+sfx(232,150,"MIAM !",-8,"var(--bd-red)",34)),
+       heros:"Ils sont sédentaires : ils restent au même endroit.",
+       bulles:[{qui:"Nour",texte:"Oui ! Et maintenant, on mange la bouillie de blé !"}]}]},
+    illustration:null,
+    schema:{type:"tableau", colonnes:["","Avant : les nomades","Après : les sédentaires (Néolithique)"], lignes:[
+      ["Nourriture","Chasse, pêche, cueillette","Agriculture et élevage"],
+      ["Habitat","Abris et campements. On change de place.","Maisons et villages. On reste au même endroit."],
+      ["Objets","Outils en pierre taillée","Outils en pierre polie, poteries"]]},
+    vocabulaire:[{mot:"Néolithique",definition:"La période où les humains deviennent agriculteurs et éleveurs."},{mot:"Agriculture",definition:"Cultiver des plantes pour se nourrir, par exemple le blé."},{mot:"Élevage",definition:"Garder et nourrir des animaux, par exemple les moutons."},{mot:"Nomade",definition:"Une personne qui change souvent de place."},{mot:"Sédentaire",definition:"Une personne qui reste au même endroit."}],
+    essentiel:["Au Néolithique, les humains deviennent agriculteurs et éleveurs.","Ils produisent leur nourriture au lieu de seulement la chercher.","Ils deviennent sédentaires et construisent des villages.","Ce changement commence il y a environ 10 000 ans au Proche-Orient."],
+    sections_perso:[],
+    exercices:[
+      {titre:"Exercice 1 : Qui fait quoi ?", type:"qcm", niveau:"très guidé", minutes:5, objectif:"Reconnaître l'agriculture et la vie sédentaire.", consigne:"Lis chaque question. Touche la bonne réponse.", changement:"",
+       scene:{svg:svg(fond("e1g")+hutte(50,190,1.05)+nour(140,212,"content","haut")+ble(171,112,1.2)+sfx(96,150,"?",0,"var(--bd-blue)",48)), pose_heros:"pense", cote_heros:"droite", heros:"Nour a des questions pour toi. Tu l'aides ?"},
+       exemple:{enonce:"Question : que fait un éleveur ?", etapes:["Je cherche le mot élevage dans le cours.","Élevage veut dire : garder des animaux.","Réponse : un éleveur garde des animaux."]},
+       questions:[{question:"Que fait un agriculteur ?", choix:["Il cultive des plantes.","Il chasse des mammouths.","Il construit des châteaux."], bonne:0},{question:"Une personne qui reste au même endroit est…", choix:["nomade","sédentaire"], bonne:1}], pause_minutes:5},
+      {titre:"Exercice 2 : Les mots du Néolithique", type:"relier", niveau:"guidé", minutes:5, objectif:"Connaître trois mots du cours.", consigne:"Relie chaque mot à sa définition.", changement:"Attention, changement : maintenant, tu relies un mot de gauche avec une phrase de droite.",
+       scene:{svg:svg(fond("e2g")+mouton(170,208,1.25)+`<path d="M238 200q-16-2-14-24q2-14 12-16h22q10 2 12 16q2 22-14 24z" fill="var(--bd-orange)" stroke="${I}" stroke-width="3" stroke-linejoin="round"/><path d="M230 172h40" stroke="${I}" stroke-width="2"/>`+ble(282,190,1.2)+ble(294,192,1.2)+sfx(128,140,"HOP !",-8,"var(--bd-green)")), pose_heros:"content", cote_heros:"gauche", heros:"Chaque mot a sa phrase. On les relie ensemble ?"},
+       paires:[["agriculture","cultiver des plantes, comme le blé"],["élevage","garder des animaux, comme les moutons"],["poterie","fabriquer des pots en terre cuite"]], pause_minutes:5},
+      {titre:"Exercice 3 : J'explique avec mes mots", type:"libre", niveau:"autonome", minutes:8, objectif:"Expliquer ce qui change au Néolithique.", consigne:"Écris 2 phrases sur ton cahier.", changement:"Attention, changement : cette fois, tu écris sur ton cahier.",
+       etapes:["Phrase 1 : écris ce que les humains font pour avoir à manger au Néolithique.","Phrase 2 : écris où ils habitent maintenant.","Relis tes 2 phrases. Coche la case quand c'est fini."], pause_minutes:0}],
+    corriges:[{exercice:"Exercice 1",reponses:["1. Il cultive des plantes.","2. sédentaire"]},{exercice:"Exercice 2",reponses:["agriculture : cultiver des plantes, comme le blé","élevage : garder des animaux, comme les moutons","poterie : fabriquer des pots en terre cuite"]},{exercice:"Exercice 3",reponses:["Exemple : Au Néolithique, les humains cultivent des plantes et élèvent des animaux.","Exemple : Ils habitent dans des villages et restent au même endroit."]}],
+    incertitudes:["Les dates changent selon les manuels : environ 10 000 ans avant aujourd'hui au Proche-Orient, plus tard en France (environ 6 000 ans avant J.-C.). Vérifie la date donnée en classe."],
+    conseils_parent:["Lisez la BD ensemble une première fois, puis laissez-le la relire seul.","Si le gag du mouton le perturbe, rappelez que c'est une blague : le mouton veut jouer.","Pour toute difficulté qui dure, parlez-en à l'enseignant."],
+    ajustement:"Les bruitages et les gags l'ont-ils aidé, ou faut-il une BD plus calme ?"
+  };
+})();
+function renderExempleBd(v){
+  v.append(el("div",null, el("a",{class:"btn",href:"#parent"},"← Retour")));
+  const c=EXEMPLE_BD; courseHero=heroOf(c.matiere);
+  v.append(el("div",{class:"row",style:"flex-wrap:nowrap"}, matIcon(c.matiere), el("div",null, el("p",{class:"part",text:c.matiere+" · exemple de cours façon BD"}), el("h2",{style:"font-size:1.5rem",text:c.titre}))));
+  const keep=mode; mode="complet"; renderCourseContent(v,c,{parent:true}); mode=keep;
+}
+
+// ---------- Réglages de l'agent BD ----------
+function renderAgentBD(v){
+  const f=el("form",{class:"panel"});
+  const pr=el("textarea",{id:"b-principes",class:"tall"}); pr.value=S(agentBD.principes)||PRINCIPES_BD;
+  const plus=el("textarea",{id:"b-plus",placeholder:"Exemple : mets un peu de football dans les gags. Le héros parle toujours poliment."}); plus.value=S(agentBD.consignesPlus);
+  const nc=el("select",{id:"b-cases"}, el("option",{value:"auto",text:"Autant qu'il faut : une case par point du cours, plus des cases de lien et des cases drôles"}), [4,6,8,10,12].map(n=>el("option",{value:n,text:"Environ "+n+" cases"}))); nc.value=String(agentBD.nbCases||"auto");
+  const cpn=el("input",{id:"b-comp",type:"text",maxlength:"30",placeholder:"Milo"}); cpn.value=S(agentBD.compagnon);
+  const cpa=el("textarea",{id:"b-comp-app",maxlength:"400",style:"min-height:70px",placeholder:"Exemple : cheveux châtains courts en bataille, lunettes rondes, sweat bleu à capuche, jean, baskets blanches."}); cpa.value=S(agentBD.compagnonApparence);
+  const dz=el("select",{id:"b-dessin"}, el("option",{value:"chatgpt",text:"ChatGPT dessine les planches, Claude écrit les textes"}), el("option",{value:"claude",text:"Claude dessine les cases (dessins simples, kit d'images)"})); dz.value=agentBD.dessinateur||"chatgpt";
+  const sc=el("input",{type:"checkbox",id:"b-scenes"}); sc.checked=agentBD.scenes!==false;
+  const msg=el("p",{class:"note",role:"status"});
+  [pr,plus,nc,sc,dz,cpn,cpa].forEach(x=>x.addEventListener("input",()=>agentBDDirty=true));
+  f.append(
+    el("h3",{text:"Agent BD"}),
+    el("p",{class:"note",text:"Cet agent crée les cours entiers façon BD : résumé, mini BD, schéma, l'essentiel, exercices et corrigés. Il garde les règles d'adaptation. Il sert quand tu choisis le format « Cours façon BD » dans Nouveau cours ou Plusieurs cours."}),
+    el("p",{class:"note",text:"Le nombre d'exercices, les pauses et le guidage viennent de « Réglages de l'agent ». En histoire et en géographie, le héros est Filou."}),
+    el("label",{class:"f",for:"b-principes"},"Consignes de l'agent BD (adaptation, scénario, style de dessin)",pr),
+    el("div",null, el("button",{class:"btn",type:"button",onclick:()=>{pr.value=PRINCIPES_BD;agentBDDirty=true;msg.textContent="Consignes d'origine remises. Pense à enregistrer.";}},"Remettre les consignes d'origine")),
+    el("label",{class:"f",for:"b-plus"},"Consignes en plus",plus),
+    el("label",{class:"f",for:"b-comp"},"Compagnon d'aventure de Filou (laisse vide pour aucun)",cpn),
+    el("label",{class:"f",for:"b-comp-app"},"Apparence du compagnon (sert aux demandes pour ChatGPT)",cpa),
+    el("p",{class:"note",text:"Pour que ChatGPT dessine bien le compagnon, ajoute aussi sa planche de poses dans le kit d'images, plus bas."}),
+    el("label",{class:"f",for:"b-dessin"},"Qui dessine la BD ?",dz),
+    el("p",{class:"note",text:"Avec ChatGPT : dans « À valider », la page te donne une demande à copier pour chaque planche de 6 cases. Tu ajoutes l'image, la page découpe les cases et pose les bulles écrites par Claude."}),
+    el("label",{class:"f",for:"b-cases"},"Nombre de cases de la BD",nc),
+    el("label",{class:"check",for:"b-scenes"},sc,"Une petite case de BD au début de chaque exercice"),
+    el("div",{class:"row"}, el("button",{class:"btn primary",type:"submit"},"Enregistrer les réglages"), msg));
+  f.addEventListener("submit",async(ev)=>{
+    ev.preventDefault(); msg.textContent="Enregistrement…";
+    const data={principes:pr.value.trim()||PRINCIPES_BD, consignesPlus:plus.value.trim(), nbCases:nc.value==="auto"?"auto":(parseInt(nc.value,10)||6), dessinateur:dz.value, compagnon:cpn.value.trim(), compagnonApparence:cpa.value.trim(), scenes:sc.checked, updatedAt:Date.now()};
+    try{ await db.doc("config/agentBD").set(data); agentBD=agentBDFrom(data); agentBDDirty=false; msg.textContent="Réglages enregistrés. Ils serviront pour le prochain cours façon BD."; }
+    catch(e){ msg.textContent="Échec de l'enregistrement ("+S(e&&e.code||e)+")."; }
+  });
+  v.append(f);
+  v.append(el("section",{class:"panel"}, el("h3",{text:"Exemple de cours façon BD"}),
+    el("p",{class:"note",text:"« Les premiers agriculteurs », avec Filou : 4 cases de BD, puis le schéma, l'essentiel et 3 exercices qui commencent chacun par une petite case."}),
+    el("div",null, el("a",{class:"btn primary",href:"#exemple-bd"},"Voir l'exemple"))));
+  renderKit(v);
+}
+
+
+// ================= Kit d'images dessinées (01/12/2026) =================
+// Le parent crée ces images une seule fois avec un générateur d'images, puis les ajoute ici.
+// L'agent BD compose ensuite les cases : un décor du kit + des personnages du kit + Filou dans la bonne pose + les bulles.
+// Quand une image manque, le dessinateur de l'agent BD dessine la case en SVG comme avant.
+const KIT_STYLE=`Style : illustration de bande dessinée humoristique franco-belge moderne, comme les BD d'humour scolaire que lisent les ados de 12 ans. Trait d'encre noir vif et expressif, couleurs franches en aplats avec des ombres douces, personnages aux expressions exagérées. Pas de style bébé ni « mignon ». Ne reproduis aucun personnage existant. Aucun texte, aucune bulle, aucun cadre.`;
+const KIT_FILOU=`Filou : un chien beagle qui se tient debout comme un garçon de 12 ans. C'est un explorateur du temps : chapeau d'explorateur beige, foulard rouge, chemise kaki avec une poche, short marron, bottines, un petit sablier accroché à la ceinture. Pelage roux et blanc, longues oreilles brunes, grand museau blanc, grande bouche expressive, sourcils bien marqués.`;
+const KIT_PERSO=`Le personnage est entier (de la tête aux pieds), seul, de trois quarts tourné vers la droite, sur un fond blanc uni (ou un fond transparent).`;
+const KIT_DECOR=`Décor seul, sans aucun personnage, format paysage 16:9. Le tiers du haut de l'image reste simple (ciel ou mur), car on y posera les bulles. Le sol est visible en bas, pour y poser des personnages.`;
+const KIT_SLOTS=[
+  {g:"Filou (6 poses)", k:"filou_content", t:"Filou content", type:"perso", prio:true, d:`${KIT_FILOU} Pose : content et sûr de lui, sourire en coin, pouce levé.`},
+  {g:"Filou (6 poses)", k:"filou_surpris", t:"Filou surpris", type:"perso", prio:true, d:`Le même personnage que sur l'image jointe, exactement le même style et les mêmes vêtements. Pose : très surpris, les deux bras en l'air, yeux écarquillés, bouche grande ouverte, petites gouttes de surprise.`},
+  {g:"Filou (6 poses)", k:"filou_rigole", t:"Filou rigole", type:"perso", prio:true, d:`Le même personnage que sur l'image jointe, exactement le même style et les mêmes vêtements. Pose : il éclate de rire, plié en deux, une main sur le ventre, yeux fermés.`},
+  {g:"Filou (6 poses)", k:"filou_pense", t:"Filou réfléchit", type:"perso", prio:true, d:`Le même personnage que sur l'image jointe, exactement le même style et les mêmes vêtements. Pose : il réfléchit, une main sous le menton, regard vers le haut, un sourcil levé.`},
+  {g:"Filou (6 poses)", k:"filou_court", t:"Filou court", type:"perso", prio:true, d:`Le même personnage que sur l'image jointe, exactement le même style et les mêmes vêtements. Pose : en pleine course vers la droite, penché en avant, bras qui balancent, traits de vitesse derrière lui.`},
+  {g:"Filou (6 poses)", k:"filou_explique", t:"Filou explique", type:"perso", prio:true, d:`Le même personnage que sur l'image jointe, exactement le même style et les mêmes vêtements. Pose : il explique quelque chose, il montre du doigt vers la droite, bouche ouverte, air enthousiaste.`},
+  {g:"Décors", k:"decor_prehistoire", t:"Préhistoire : campement près d'une grotte", type:"decor", d:`Un campement de chasseurs-cueilleurs de la Préhistoire, devant l'entrée d'une grotte : un feu de camp, des peaux qui sèchent, des outils en pierre, une forêt et des collines au loin.`},
+  {g:"Décors", k:"decor_neolithique", t:"Néolithique : premier village", type:"decor", prio:true, d:`Un village du Néolithique : maisons en terre avec des toits de chaume, un champ de blé, des moutons dans un enclos en bois, des collines au loin.`},
+  {g:"Décors", k:"decor_orient_ancien", t:"Mésopotamie et Égypte : ville au bord d'un fleuve", type:"decor", d:`Une ville de l'Orient ancien au bord d'un grand fleuve : maisons en briques de terre, un grand temple à étages, des palmiers, des barques sur l'eau.`},
+  {g:"Décors", k:"decor_grece", t:"Grèce antique : cité et temple", type:"decor", prio:true, d:`Une cité de la Grèce antique : un temple blanc à colonnes sur une colline, une place de marché (l'agora), la mer bleue au loin.`},
+  {g:"Décors", k:"decor_rome", t:"Rome antique : le forum", type:"decor", prio:true, d:`Le forum de la Rome antique : temples à colonnes, un arc de triomphe, des pavés, des collines avec des maisons au loin.`},
+  {g:"Décors", k:"decor_chine", t:"Chine des Han : ville et remparts", type:"decor", d:`Une ville de la Chine ancienne (époque des Han) : remparts, maisons aux toits recourbés, lanternes, montagnes au loin.`},
+  {g:"Décors", k:"decor_metropole", t:"Géographie : grande ville (métropole)", type:"decor", prio:true, d:`Une grande ville d'aujourd'hui : gratte-ciel, une rue animée, un bus, une entrée de métro.`},
+  {g:"Décors", k:"decor_campagne", t:"Géographie : campagne (faible densité)", type:"decor", d:`Une campagne d'aujourd'hui avec peu d'habitants : champs, quelques fermes, une petite route, des collines.`},
+  {g:"Décors", k:"decor_littoral", t:"Géographie : littoral", type:"decor", d:`Un littoral d'aujourd'hui : une plage, un port avec des bateaux, des immeubles au bord de la mer.`},
+  {g:"Décors", k:"decor_classe", t:"Salle de classe", type:"decor", d:`Une salle de classe de collège d'aujourd'hui : tableau, bureaux, fenêtres, une carte du monde au mur.`},
+  {g:"Personnages", k:"perso_milo", t:"Milo, le compagnon de Filou", type:"perso", prio:true, d:`Milo, le compagnon d'aventure de Filou : ${MILO_APPARENCE}. Si une image ou une photo de Milo est jointe, garde exactement son visage, ses cheveux et ses habits, mais dessinés en style BD. Air curieux et joyeux.`},
+  {g:"Personnages", k:"perso_prehistoire", t:"Enfant de la Préhistoire", type:"perso", d:`Un enfant de 12 ans de la Préhistoire, vêtements en peaux de bête, cheveux en bataille, il tient un outil en pierre, air curieux.`},
+  {g:"Personnages", k:"perso_antique_fille", t:"Fille de l'Antiquité", type:"perso", prio:true, d:`Une fille de 12 ans de l'Antiquité, tunique simple, sandales, cheveux attachés, grand sourire, air dynamique.`},
+  {g:"Personnages", k:"perso_antique_garcon", t:"Garçon de l'Antiquité", type:"perso", prio:true, d:`Un garçon de 12 ans de l'Antiquité, tunique simple, sandales, cheveux bouclés, air malicieux.`},
+  {g:"Personnages", k:"perso_antique_adulte", t:"Adulte de l'Antiquité", type:"perso", d:`Un adulte de l'Antiquité (artisan ou paysan), tunique, un outil à la main, air sympathique.`},
+  {g:"Personnages", k:"perso_moderne_fille", t:"Collégienne d'aujourd'hui", type:"perso", d:`Une collégienne de 12 ans d'aujourd'hui : sweat, jean, baskets, sac à dos, air enthousiaste.`},
+  {g:"Personnages", k:"perso_moderne_garcon", t:"Collégien d'aujourd'hui", type:"perso", d:`Un collégien de 12 ans d'aujourd'hui : sweat à capuche, jogging, baskets, cheveux en bataille, air rigolo.`}
+];
+function kitPrompt(sl){ return `${sl.d}${sl.k.startsWith("filou_")&&sl.k!=="filou_content"?"\n"+KIT_FILOU:""}\n${sl.type==="decor"?KIT_DECOR:KIT_PERSO}\n${KIT_STYLE}`; }
+// Planche : le même personnage 6 fois sur une seule image. La page la découpe, puis Claude reconnaît chaque pose.
+const POSE_TXT={content:"content et sûr de lui, sourire en coin, pouce levé", surpris:"très surpris, les deux bras en l'air, bouche grande ouverte", rigole:"il éclate de rire, une main sur le ventre, yeux fermés", pense:"il réfléchit, une main sous le menton, regard vers le haut", court:"en pleine course vers la droite, penché en avant", explique:"il explique, il montre du doigt vers la droite, bouche ouverte"};
+const POSE_NOM={content:"content", surpris:"surpris", rigole:"rigole", pense:"réfléchit", court:"court", explique:"explique"};
+function kitPoseKey(base,pose){ return base==="filou"?"filou_"+pose:(pose==="content"?base:base+"__"+pose); }
+function kitPlanchePrompt(base){
+  const sl=KIT_SLOTS.find(x=>x.k===(base==="filou"?"filou_content":base));
+  const qui=base==="filou"?KIT_FILOU:sl.d;
+  return `Planche de personnage pour une bande dessinée : le même personnage dessiné 6 fois sur une seule image, en grille de 3 colonnes et 2 lignes. Les 6 dessins sont bien espacés et ne se touchent pas. Chaque dessin montre le personnage entier (de la tête aux pieds), de trois quarts tourné vers la droite. Fond blanc uni partout, sans décor, sans numéro, sans texte.
+Si une image du personnage est jointe, garde exactement le même personnage : même visage, mêmes cheveux, mêmes vêtements, mêmes couleurs, même style.
+${qui}
+Les 6 poses, dans cet ordre :
+${POSES.map((x,i)=>`${i+1}. ${POSE_TXT[x]}`).join("\n")}
+${KIT_STYLE}`;
+}
+let kit={}; // clé -> {id}
+let assetsApi=null;
+const KIT_ID=/^[A-Za-z0-9_-]{8,64}$/;
+function kitHas(k){ return !!(kit[k]&&KIT_ID.test(S(kit[k].id))); }
+function kitImg(k,cls){ if(!kitHas(k)) return null; const im=el("img",{class:cls,src:"/_blob/"+kit[k].id,alt:"",draggable:"false"}); im.addEventListener("error",()=>{ im.style.visibility="hidden"; }); return im; }
+function kitDecors(){ return KIT_SLOTS.filter(s=>s.type==="decor"&&kitHas(s.k)); }
+function kitPersos(){ return KIT_SLOTS.filter(s=>s.type==="perso"&&!s.k.startsWith("filou_")&&kitHas(s.k)); }
+function kitPersoImg(base,pose,cls){ return (POSES.includes(pose)&&pose!=="content"?kitImg(base+"__"+pose,cls):null)||kitImg(base,cls); }
+function kitPosesDe(base){ return POSES.filter(x=>kitHas(kitPoseKey(base,x))); }
+// Pour l'agent BD : la liste des images disponibles.
+function kitSpec(){
+  const dec=kitDecors(), per=kitPersos();
+  if(!dec.length) return "";
+  return `
+KIT D'IMAGES DESSINÉES : pour chaque case (et chaque petite case d'exercice), si un de ces décors convient, mets sa clé dans "decor" ; sinon mets "decor": "" et décris la case dans "dessin".
+  Décors : ${dec.map(s=>`"${s.k}" (${s.t})`).join(", ")}.
+  ${per.length?`Personnages (à mettre dans "personnages", 0 à 2 par case, seulement avec un décor du kit) : ${per.map(s=>{ const ps=kitPosesDe(s.k); return `"${s.k}" (${s.t}${ps.length>1?", poses : "+ps.join(", "):""})`; }).join(", ")}. Place chacun "gauche", "centre" ou "droite", jamais du côté du héros. Choisis dans "pose" la pose qui va le mieux avec ce qu'il dit ou fait (sinon "content").`:`Pas de personnage dans le kit : avec un décor du kit, seul le héros est dans la case.`}
+  Avec un décor du kit, ajoute "bruitage" : 1 à 3 mots en majuscules (ou chaîne vide). Le champ "dessin" reste rempli (il sert si l'image manque).`;
+}
+function kitFields(){ return kitDecors().length?`"decor": "clé du kit ou chaîne vide", "personnages": [{"kit": "clé", "place": "gauche" | "centre" | "droite", "pose": "content" | "surpris" | "rigole" | "pense" | "court" | "explique"}], "bruitage": "", `:""; }
+
+// Prépare une image envoyée : taille réduite ; pour un personnage, le fond blanc devient transparent et l'image est recadrée.
+function kitFondTransparent(cx,w,h){
+  const img=cx.getImageData(0,0,w,h), p=img.data;
+  for(let i=3;i<p.length;i+=4*61){ if(p[i]<20) return; }
+  const clair=(i)=>{ const a=p[i],b=p[i+1],c=p[i+2]; return a>228&&b>228&&c>228&&Math.max(a,b,c)-Math.min(a,b,c)<22; };
+  const vu=new Uint8Array(w*h), pile=new Int32Array(w*h); let n=0;
+  const pousse=(x,y)=>{ const q=y*w+x; if(!vu[q]&&clair(q*4)){ vu[q]=1; pile[n++]=q; } };
+  for(let x=0;x<w;x++){ pousse(x,0); pousse(x,h-1); } for(let y=0;y<h;y++){ pousse(0,y); pousse(w-1,y); }
+  while(n){ const q=pile[--n]; p[q*4+3]=0; const x=q%w, y=(q-x)/w; if(x>0) pousse(x-1,y); if(x<w-1) pousse(x+1,y); if(y>0) pousse(x,y-1); if(y<h-1) pousse(x,y+1); }
+  cx.putImageData(img,0,0);
+}
+function kitRecadre(cv,bx){
+  const w=cv.width,h=cv.height, b=bx||{x:0,y:0,w,h};
+  const d=cv.getContext("2d").getImageData(b.x,b.y,b.w,b.h).data; let x0=b.w,y0=b.h,x1=-1,y1=-1;
+  for(let y=0;y<b.h;y++) for(let x=0;x<b.w;x++){ if(d[(y*b.w+x)*4+3]>16){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } }
+  if(!(x1>x0&&y1>y0)) return null;
+  const c2=document.createElement("canvas"); c2.width=x1-x0+1; c2.height=y1-y0+1; c2.getContext("2d").drawImage(cv,b.x+x0,b.y+y0,c2.width,c2.height,0,0,c2.width,c2.height); return c2;
+}
+function kitBlob(cv,png){ return new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("image")), png?"image/png":"image/jpeg", .88)); }
+async function kitCanvas(file,max){
+  const bmp=await createImageBitmap(file);
+  const r=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const w=Math.max(1,Math.round(bmp.width*r)), h=Math.max(1,Math.round(bmp.height*r));
+  const cv=document.createElement("canvas"); cv.width=w; cv.height=h; cv.getContext("2d").drawImage(bmp,0,0,w,h); return cv;
+}
+async function prepKitImage(file, perso){
+  let cv=await kitCanvas(file, perso?900:1600);
+  if(perso){ kitFondTransparent(cv.getContext("2d"),cv.width,cv.height); cv=kitRecadre(cv)||cv; }
+  return await kitBlob(cv, perso);
+}
+// Découpe une planche : on cherche les dessins séparés par du blanc.
+function kitBlocs(cv,o){
+  o=o||{cols:3,rows:2,max:6}; const J=o.join||5;
+  const W=cv.width,H=cv.height, cell=Math.max(4,Math.round(Math.max(W,H)/220));
+  const gw=Math.ceil(W/cell), gh=Math.ceil(H/cell), d=cv.getContext("2d").getImageData(0,0,W,H).data;
+  const m=new Uint8Array(gw*gh);
+  for(let y=0;y<H;y+=2) for(let x=0;x<W;x+=2){ if(d[(y*W+x)*4+3]>40) m[Math.floor(y/cell)*gw+Math.floor(x/cell)]=1; }
+  const lab=new Int32Array(gw*gh).fill(-1), blocs=[], pile=[];
+  for(let i=0;i<gw*gh;i++){ if(!m[i]||lab[i]>=0) continue;
+    const b={x0:gw,y0:gh,x1:0,y1:0,n:0}; lab[i]=blocs.length; pile.push(i);
+    while(pile.length){ const q=pile.pop(), x=q%gw, y=(q-x)/gw; b.n++; if(x<b.x0)b.x0=x; if(x>b.x1)b.x1=x; if(y<b.y0)b.y0=y; if(y>b.y1)b.y1=y;
+      for(let dy=-J;dy<=J;dy++) for(let dx=-J;dx<=J;dx++){ const X=x+dx,Y=y+dy; if(X<0||Y<0||X>=gw||Y>=gh) continue; const r=Y*gw+X; if(m[r]&&lab[r]<0){ lab[r]=lab[i]; pile.push(r); } } }
+    blocs.push(b); }
+  const big=Math.max(0,...blocs.map(b=>b.n));
+  let out=blocs.filter(b=>b.n>=big*0.15).map(b=>({x:b.x0*cell,y:b.y0*cell,w:Math.min(W,(b.x1+1)*cell)-b.x0*cell,h:Math.min(H,(b.y1+1)*cell)-b.y0*cell}));
+  if((o.max>1&&out.length<2)||out.length>o.max+3){ out=[]; for(let r=0;r<o.rows;r++) for(let c=0;c<o.cols;c++) out.push({x:Math.round(c*W/o.cols),y:Math.round(r*H/o.rows),w:Math.round(W/o.cols),h:Math.round(H/o.rows)}); }
+  // ordre de lecture : par ligne, puis de gauche à droite
+  const hm=out.reduce((a,b)=>a+b.h,0)/out.length;
+  out.sort((a,b)=>Math.abs((a.y+a.h/2)-(b.y+b.h/2))>hm*0.5?(a.y-b.y):(a.x-b.x));
+  return out.slice(0,o.max);
+}
+// Claude regarde la planche numérotée et dit quel dessin va avec quelle pose.
+async function kitReconnaitPoses(cv,blocs){
+  const ordre={}; POSES.forEach((x,i)=>{ if(i<blocs.length) ordre[x]=i; });
+  if(!sample||!imagesOk||blocs.length<2) return {poses:ordre, auto:false};
+  const r=Math.min(1,1000/Math.max(cv.width,cv.height)), c=document.createElement("canvas");
+  c.width=Math.round(cv.width*r); c.height=Math.round(cv.height*r);
+  const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(cv,0,0,c.width,c.height);
+  x.font=`bold ${Math.round(c.height/12)}px sans-serif`; x.textBaseline="top";
+  blocs.forEach((b,i)=>{ const s=Math.round(c.height/12), px=Math.max(0,b.x*r-s*1.1), py=Math.max(0,b.y*r-s*0.3), t=String(i+1); x.fillStyle="#d00"; x.beginPath(); x.arc(px+s*0.45,py+s*0.55,s*0.62,0,7); x.fill(); x.fillStyle="#fff"; x.fillText(t,px+s*0.18,py+s*0.08); });
+  try{
+    const img=await kitBlob(c,false);
+    const prompt=`L'image jointe montre ${blocs.length} dessins du même personnage. Chaque dessin a un numéro rouge (1 à ${blocs.length}).
+Pour chacune de ces poses, donne le numéro du dessin qui lui correspond le mieux. Utilise chaque numéro une seule fois si possible.
+${POSES.map(p=>`- "${p}" : ${POSE_TXT[p]}`).join("\n")}
+Réponds seulement avec un objet JSON, par exemple {"content":1,"surpris":2,"rigole":3,"pense":4,"court":5,"explique":6}.`;
+    const res=await sampleJson([{role:"user",content:prompt}],{modelTier:"default",cache:false,images:[img],maxEuros:0.05,kind:"tri"},t=>{ const o=extractJson(t); if(!o||typeof o!=="object") throw new Error("format"); });
+    const o=extractJson(res.text), poses={};
+    POSES.forEach(p=>{ const n=parseInt(o[p],10); if(n>=1&&n<=blocs.length) poses[p]=n-1; });
+    return Object.keys(poses).length?{poses, auto:true}:{poses:ordre, auto:false};
+  }catch(e){ return {poses:ordre, auto:false}; }
+}
+async function kitPlancheUpload(base,file){
+  if(!assetsApi||!db){ kitMsg["planche_"+base]="L'envoi d'images n'est pas disponible ici."; render(); return; }
+  const mk="planche_"+base; kitBusy=mk; kitMsg[mk]="Découpage de la planche…"; render();
+  try{
+    const cv=await kitCanvas(file,2000);
+    kitFondTransparent(cv.getContext("2d"),cv.width,cv.height);
+    const blocs=kitBlocs(cv);
+    kitMsg[mk]=`${blocs.length} dessins trouvés. Claude reconnaît les poses…`; render();
+    const {poses,auto}=await kitReconnaitPoses(cv,blocs);
+    const nk={...kit}, vieux=[];
+    let n=0;
+    for(const pose of POSES){
+      const i=poses[pose]; if(i==null) continue;
+      const part=kitRecadre(cv,blocs[i]); if(!part) continue;
+      let fin=part; const r=Math.min(1,900/Math.max(part.width,part.height));
+      if(r<1){ fin=document.createElement("canvas"); fin.width=Math.round(part.width*r); fin.height=Math.round(part.height*r); fin.getContext("2d").drawImage(part,0,0,fin.width,fin.height); }
+      kitMsg[mk]=`Envoi de la pose « ${POSE_NOM[pose]} »…`; render();
+      const up=await assetsApi.upload(await kitBlob(fin,true));
+      const key=kitPoseKey(base,pose);
+      if(nk[key]&&nk[key].id) vieux.push(nk[key].id);
+      nk[key]={id:up.id, at:Date.now()}; n++;
+    }
+    await db.doc("kit/images").set(nk); kit=nk;
+    for(const id of vieux){ try{ await assetsApi.delete(id); }catch(e){} }
+    kitMsg[mk]=`${n} pose${n>1?"s":""} ajoutée${n>1?"s":""}.`+(auto?" Claude a choisi quelle image va avec quelle pose.":" Les poses ont été rangées dans l'ordre de la planche.")+" Vérifie les vignettes : tu peux remplacer une image si besoin.";
+  }catch(e){ kitMsg[mk]="Échec ("+S(e&&e.code||e&&e.message||e)+")."; }
+  kitBusy=""; render();
+}
+let kitMsg={}, kitBusy="";
+async function kitUpload(sl,file){
+  if(!assetsApi||!db){ kitMsg[sl.k]="L'envoi d'images n'est pas disponible ici."; render(); return; }
+  kitBusy=sl.k; kitMsg[sl.k]="Préparation de l'image…"; render();
+  try{
+    const blob=await prepKitImage(file, sl.type==="perso");
+    kitMsg[sl.k]="Envoi…"; render();
+    const r=await assetsApi.upload(blob);
+    const old=kit[sl.k]&&kit[sl.k].id;
+    const nk={...kit, [sl.k]:{id:r.id, at:Date.now()}};
+    await db.doc("kit/images").set(nk); kit=nk;
+    if(old&&old!==r.id){ try{ await assetsApi.delete(old); }catch(e){} }
+    kitMsg[sl.k]="Image ajoutée.";
+  }catch(e){ kitMsg[sl.k]="Échec de l'envoi ("+S(e&&e.code||e&&e.message||e)+")."; }
+  kitBusy=""; render();
+}
+async function kitRemove(sl){
+  const keys=[sl.k].concat(sl.type==="perso"&&!sl.k.startsWith("filou_")?POSES.filter(x=>x!=="content").map(x=>sl.k+"__"+x):[]);
+  const olds=keys.map(k=>kit[k]&&kit[k].id).filter(Boolean); const nk={...kit}; keys.forEach(k=>delete nk[k]);
+  try{ await db.doc("kit/images").set(nk); kit=nk; if(assetsApi){ for(const o of olds){ try{ await assetsApi.delete(o); }catch(e){} } } kitMsg[sl.k]="Image retirée."; }
+  catch(e){ kitMsg[sl.k]="Échec ("+S(e&&e.code||e)+")."; }
+  render();
+}
+function kitPlancheBloc(base,titre){
+  const mk="planche_"+base, inp=el("input",{type:"file",accept:"image/png,image/jpeg,image/webp",hidden:true});
+  inp.addEventListener("change",()=>{ if(inp.files&&inp.files[0]) kitPlancheUpload(base,inp.files[0]); inp.value=""; });
+  const msg=el("span",{class:"meta",role:"status",text:S(kitMsg[mk])});
+  const copier=el("button",{class:"btn",type:"button",onclick:async()=>{ try{ await navigator.clipboard.writeText(kitPlanchePrompt(base)); msg.textContent="Demande copiée."; }catch(e){ msg.textContent="Sélectionne le texte de la demande et copie-le."; } }},"Copier la demande de planche");
+  const ps=kitPosesDe(base);
+  const vignettes=base!=="filou"&&ps.length>1?el("div",{class:"kit-poses"}, ...ps.map(x=>el("figure",null, kitImg(kitPoseKey(base,x),""), el("figcaption",{text:POSE_NOM[x]})))):null;
+  const corps=[
+    el("details",null, el("summary",{text:"Voir la demande de planche"}), el("p",{class:"kit-prompt",text:kitPlanchePrompt(base)})),
+    el("div",{class:"row"}, copier, el("button",{class:"btn"+(titre?" primary":""),type:"button",disabled:!!kitBusy||!assetsApi,onclick:()=>inp.click()},"Ajouter une planche"), inp),
+    vignettes, msg];
+  return titre
+    ? el("div",{class:"item kit-planche"}, el("div",{style:"display:flex;flex-direction:column;gap:6px;min-width:0;flex:1"}, el("strong",{text:titre}), el("p",{class:"note",style:"margin:0",text:"Une seule demande pour les 6 poses. Les 6 cases ci-dessous se remplissent toutes seules."}), ...corps))
+    : el("div",{class:"kit-planche-mini"}, el("span",{class:"meta",text:"Ou bien 6 poses en une seule image :"}), ...corps);
+}
+function renderKit(v){
+  const nb=KIT_SLOTS.filter(s=>kitHas(s.k)).length;
+  const box=el("section",{class:"panel"}, el("h3",{text:`Kit d'images dessinées (${nb} sur ${KIT_SLOTS.length})`}),
+    el("ol",null,
+      el("li",{text:"Ouvre un générateur d'images, par exemple ChatGPT ou Gemini."}),
+      el("li",{text:"Le plus simple : une « planche de 6 poses ». Copie sa demande, colle-la dans le générateur, puis enregistre l'image. Si tu as déjà une image du personnage, joins-la à la demande."}),
+      el("li",{text:"Ajoute la planche avec « Ajouter une planche ». La page découpe les 6 dessins, et Claude reconnaît chaque pose."}),
+      el("li",{text:"Ajoute chaque image ici avec le bouton « Ajouter l'image ». Le fond blanc des personnages est retiré tout seul."})),
+    el("p",{class:"note",text:"Les images marquées « prioritaire » suffisent pour commencer. Quand une image manque, l'agent BD dessine la case lui-même, comme avant."}),
+    assetsApi?null:el("div",{class:"notice",text:"L'envoi d'images n'est pas disponible ici. Ouvre la page sur claude.ai avec ton compte."}));
+  let g="";
+  KIT_SLOTS.forEach(sl=>{
+    if(sl.g!==g){ g=sl.g; box.append(el("h3",{style:"margin-top:8px",text:g})); if(sl.k==="filou_content") box.append(kitPlancheBloc("filou","Planche de Filou (6 poses en une seule image)")); }
+    const has=kitHas(sl.k);
+    const inp=el("input",{type:"file",accept:"image/png,image/jpeg,image/webp",hidden:true});
+    inp.addEventListener("change",()=>{ if(inp.files&&inp.files[0]) kitUpload(sl,inp.files[0]); inp.value=""; });
+    const msg=el("span",{class:"meta",role:"status",text:S(kitMsg[sl.k])});
+    const copier=el("button",{class:"btn",type:"button",onclick:async()=>{ try{ await navigator.clipboard.writeText(kitPrompt(sl)); msg.textContent="Demande copiée."; }catch(e){ msg.textContent="Sélectionne le texte de la demande et copie-le."; } }},"Copier la demande");
+    box.append(el("div",{class:"item kit-slot"},
+      el("div",{class:"kit-thumb"+(sl.type==="decor"?" decor":"")}, has?kitImg(sl.k,""):el("span",{class:"meta",text:"Pas encore d'image"})),
+      el("div",{style:"flex:1 1 260px;display:flex;flex-direction:column;gap:6px;min-width:0"},
+        el("div",{class:"row"}, el("strong",{text:sl.t}), sl.prio?el("span",{class:"badge",text:"prioritaire"}):null, has?el("span",{class:"badge good",text:"ajoutée"}):null),
+        el("details",null, el("summary",{text:"Voir la demande à copier"}), el("p",{class:"kit-prompt",text:kitPrompt(sl)})),
+        el("div",{class:"row"}, copier, el("button",{class:"btn"+(has?"":" primary"),type:"button",disabled:!!kitBusy||!assetsApi,onclick:()=>inp.click()}, has?"Remplacer l'image":"Ajouter l'image"), has?el("button",{class:"btn danger",type:"button",onclick:()=>kitRemove(sl)},"Retirer"):null, inp),
+        msg,
+        sl.type==="perso"&&!sl.k.startsWith("filou_")?kitPlancheBloc(sl.k,null):null)));
+  });
+  v.append(box);
+}
+// Image d'une case : décor du kit + personnages du kit, ou dessin SVG.
+function panelVisuel(k,h,dyn,last,large,label){
+  if(dyn&&k&&KIT_ID.test(S(k.img))){
+    const im=el("img",{class:"case-gpt",src:"/_blob/"+k.img,alt:"",draggable:"false"});
+    return el("div",{class:"bd-img gpt"+(h&&k.cote_heros==="droite"?" droite":""),role:"img","aria-label":label}, im,
+      S(k.bruitage).trim()?el("span",{class:"sfx","aria-hidden":"true",text:S(k.bruitage).trim().slice(0,24)}):null,
+      bdBulles(k,h,true));
+  }
+  const useKit=dyn&&k&&kitHas(S(k.decor));
+  const side=h&&k.cote_heros==="droite"?" droite":"";
+  if(!useKit) return el("div",{class:"bd-img"+(dyn?side:"")}, cleanSvg(k.svg,label)||fondVide(), heroIn(k,h,dyn,last), dyn?bdBulles(k,h,true):null);
+  const persos=A(k.personnages).slice(0,2).map(p=>kitPersoImg(S(p&&p.kit),S(p&&p.pose),"perso-fig p-"+(["gauche","centre","droite"].includes(p&&p.place)?p.place:"centre")));
+  return el("div",{class:"bd-img kit"+(large?" large":"")+side,role:"img","aria-label":label},
+    kitImg(k.decor,"fond-kit"), ...persos, heroIn(k,h,true,last),
+    S(k.bruitage).trim()?el("span",{class:"sfx","aria-hidden":"true",text:S(k.bruitage).trim().slice(0,24)}):null,
+    bdBulles(k,h,true));
 }
 
 // ================= État =================
@@ -666,6 +1280,7 @@ function readHash(){
   const h=location.hash.replace(/^#/,"");
   if(h==="parent"){ route="admin"; routeId=""; }
   else if(h==="devoirs"){ route="devoirs"; routeId=""; }
+  else if(h==="exemple-bd"){ route="exemplebd"; routeId=""; }
   else if(h.startsWith("devoir-")){ route="devoir"; routeId=h.slice(7); }
   else if(h.startsWith("cours-")){ route="course"; routeId=h.slice(6); }
   else { route="home"; routeId=""; }
@@ -688,6 +1303,7 @@ function render(){
   if(route==="admin") return renderAdmin(v);
   if(route==="course") return renderCourse(v);
   if(route==="devoirs") return renderDevoirs(v);
+  if(route==="exemplebd") return renderExempleBd(v);
   if(route==="devoir") return renderDevoir(v);
   return renderHome(v);
 }
@@ -841,7 +1457,7 @@ function exerciseBody(c, e, i, onSolved){
   parts.push(okMsg, retry);
   return parts;
 }
-function exerciseSpeech(e){ return txt(e.titre, e.changement&&("Changement de consigne. "+e.changement), e.objectif&&("Objectif. "+e.objectif), e.consigne, A(e.etapes), A(e.questions).map(q=>q.question)); }
+function exerciseSpeech(e){ return txt(e.titre, e.scene&&e.scene.heros, e.changement&&("Changement de consigne. "+e.changement), e.objectif&&("Objectif. "+e.objectif), e.consigne, A(e.etapes), A(e.questions).map(q=>q.question)); }
 
 function buildSteps(c){
   if(c.adapte) return ndSteps(c);
@@ -851,14 +1467,7 @@ function buildSteps(c){
     S(c.annonce).trim()?el("div",{class:"notice",role:"note"}, el("strong",{text:"Attention, changement : "}), S(c.annonce)):null,
     el("ol",null, A(c.resume).slice(0,5).map(x=>el("li",{text:S(x)}))),
     el("p",{class:"note",text:`Durée du cours : environ ${totalMinutes(c)} minutes. Tu peux le faire en plusieurs fois.`})]});
-  if(c.bd&&A(c.bd.cases).length) steps.push({part:"Partie 2", title:S(c.bd.titre)||"La mini BD", speech:()=>txt(A(c.bd.cases).map((k,i)=>txt(`Case ${i+1}.`, k.recit, S(k.heros)&&heroOf(c.matiere)?`${heroOf(c.matiere).nom} dit : ${k.heros}`:null, A(k.bulles).map(b=>`${b.qui} dit : ${b.texte}`)))), body:()=>[
-    el("p",{class:"note",text:"Lis les cases dans l'ordre, de 1 à "+A(c.bd.cases).length+"."}),
-    el("div",{class:"bd"}, A(c.bd.cases).map((k,i)=>el("figure",{class:"bd-case",style:"margin:0"},
-      el("div",{class:"recit"}, el("span",{class:"num",text:String(i+1)}), S(k.recit)),
-      el("div",{class:"bd-img"}, cleanSvg(k.svg, "Case "+(i+1)), heroOf(c.matiere)?heroSvg(heroOf(c.matiere), i===A(c.bd.cases).length-1):null),
-      (A(k.bulles).length||S(k.heros))?el("div",{class:"bulles"},
-        S(k.heros)&&heroOf(c.matiere)?el("p",{class:"bulle heros"}, el("b",{text:heroOf(c.matiere).nom+" : "}), S(k.heros)):null,
-        A(k.bulles).map(b=>el("p",{class:"bulle"}, el("b",{text:S(b.qui)+" : "}), S(b.texte)))):null)))]});
+  if(c.bd&&A(c.bd.cases).length) steps.push({part:"Partie 2", title:S(c.bd.titre)||"La mini BD", speech:()=>bdSpeech(c), body:()=>renderBd(c)});
   steps.push({part:"Partie 2", title:"Schéma", speech:()=>txt(A(c.illustration&&c.illustration.etapes).map((s,i)=>`${i+1}. ${s.titre}. ${s.texte}`)), body:()=>[...renderIllustration(c), renderSchema(c.schema)]});
   steps.push({part:"Partie 3", title:"L'essentiel à retenir", speech:()=>txt(A(c.essentiel), A(c.vocabulaire).map(w=>`${w.mot} : ${w.definition}`)), body:()=>[
     el("ol",null, A(c.essentiel).map(x=>el("li",{text:S(x)}))),
@@ -870,6 +1479,7 @@ function buildSteps(c){
     const m=minutesOf(e.minutes);
     steps.push({part:`Partie 4 · Exercice ${i+1} sur ${ex.length}`, title:S(e.titre)||("Exercice "+(i+1)), ex:i, speech:()=>exerciseSpeech(e), body:()=>[
       el("div",{class:"row"}, e.niveau?el("span",{class:"badge",text:S(e.niveau)}):null, m?el("span",{class:"meta",text:`Environ ${m} minutes`}):null),
+      sceneEl(e.scene,c),
       m?makeTimer(m,"Minuteur de l'exercice"):null,
       ...exerciseBody(c,e,i)]});
     const p=minutesOf(e.pause_minutes);
@@ -983,13 +1593,14 @@ function renderAdmin(v){
   if(adminState==="setup"||adminState==="locked") return renderLogin(v);
   v.append(el("div",{class:"row"},
     el("div",{class:"subnav",role:"group","aria-label":"Sections de l'Espace parent"},
-      (CAN_CREATE?[["nouveau","Nouveau cours"],["devoir","Nouveau devoir"],["lot","Plusieurs cours"],["valider","À valider"+(brouillons.length?" ("+brouillons.length+")":"")],["agent","Réglages de l'agent"],["suivi","Cours et retours"]]:[["suivi","Cours, devoirs et partage"]]).map(([k,t])=>el("button",{class:"tab",type:"button","aria-pressed":String(adminTab===k),onclick:()=>{adminTab=k;render();}},t))),
+      (CAN_CREATE?[["nouveau","Nouveau cours"],["devoir","Nouveau devoir"],["lot","Plusieurs cours"],["valider","À valider"+(brouillons.length?" ("+brouillons.length+")":"")],["agent","Réglages de l'agent"],["agentbd","Agent BD"],["suivi","Cours et retours"]]:[["suivi","Cours, devoirs et partage"]]).map(([k,t])=>el("button",{class:"tab",type:"button","aria-pressed":String(adminTab===k),onclick:()=>{adminTab=k;render();}},t))),
     el("button",{class:"btn",type:"button",onclick:()=>{ssSet("unlocked",null);adminState="locked";draft=null;render();}},"Verrouiller")));
   if(!CAN_CREATE){ adminTab="suivi"; v.append(el("p",{class:"note",text:"Les cours et les devoirs se créent sur la page web. Ici, tu les importes ou tu les reçois par le partage."})); return renderSuivi(v); }
   if(adminTab==="valider") return renderValider(v);
   if(adminTab==="devoir") return renderNouveauDevoir(v);
   if(adminTab==="lot") return renderLot(v);
   if(adminTab==="agent") return renderAgent(v);
+  if(adminTab==="agentbd") return renderAgentBD(v);
   if(adminTab==="suivi") return renderSuivi(v);
   renderEditor(v);
 }
@@ -1026,8 +1637,9 @@ function renderLogin(v){
 let adminSubs=false;
 async function loadAdminData(){
   if(!db||adminSubs) return; adminSubs=true;
+  db.doc("config/agentBD").onSnapshot(s=>{ agentBD=agentBDFrom(s.exists?s.data():null); if(route==="admin"&&adminTab==="agentbd"&&!agentBDDirty) render(); },()=>{});
   db.doc("config/agent").onSnapshot(s=>{ agent={...AGENT_DEFAUT,...(s.exists?s.data():{})}; if(route==="admin"&&adminTab==="agent"&&!agentDirty) render(); },()=>{});
-  db.collection(BROUILLONS).onSnapshot(s=>{ brouillons=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); if(route==="admin") render(); },()=>{});
+  db.collection(BROUILLONS).onSnapshot(s=>{ brouillons=s.docs.map(d=>{ const b={id:d.id,...d.data()}; const m=normMat(b); return m===b?b:{...m, data:normMat(b.data||{})}; }).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); if(route==="admin") render(); },()=>{});
   db.collection("retours").onSnapshot(s=>{ retours=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||0)-(a.date||0)); if(route==="admin"&&adminTab==="suivi") render(); },()=>{});
 }
 
@@ -1158,7 +1770,7 @@ async function saveJson(name,data,msg){
 }
 function exportAgent(msg){
   const {updatedAt, ...ag}=agent;
-  return saveJson("reglages-agent-"+new Date().toISOString().slice(0,10)+".json", JSON.stringify({format:"agent-6e",version:1,exporte:Date.now(),agent:ag},null,1), msg);
+  return saveJson("reglages-agent-"+new Date().toISOString().slice(0,10)+".json", JSON.stringify({format:"agent-6e",version:1,exporte:Date.now(),agent:ag,agentBD:(({updatedAt,...b})=>b)(agentBD)},null,1), msg);
 }
 async function importAgent(o,msg){
   const a=o&&o.agent;
@@ -1167,6 +1779,8 @@ async function importAgent(o,msg){
     nbExercices:Math.min(8,Math.max(1,parseInt(a.nbExercices,10)||AGENT_DEFAUT.nbExercices)), pauseMin:parseInt(a.pauseMin,10)||AGENT_DEFAUT.pauseMin,
     guidage:S(a.guidage)||AGENT_DEFAUT.guidage, bd:["hg","toutes","non"].includes(a.bd)?a.bd:"hg", heros:S(a.heros)||"filou", sections:A(a.sections).filter(x=>x&&S(x.nom).trim()).map(x=>({nom:S(x.nom),consigne:S(x.consigne)})),
     maxEuros:agent.maxEuros||AGENT_DEFAUT.maxEuros, updatedAt:Date.now()};  // le plafond de coût reste celui de cet appareil
+  const b=o.agentBD;
+  if(b&&typeof b==="object"&&S(b.principes).trim()){ const bd={...agentBDFrom(b), principes:S(b.principes), consignesPlus:S(b.consignesPlus), scenes:b.scenes!==false, updatedAt:Date.now()}; try{ await db.doc("config/agentBD").set(bd); agentBD=agentBDFrom(bd); }catch(e){} }
   try{ await db.doc("config/agent").set(data); agent={...AGENT_DEFAUT,...data}; agentDirty=false; msg.textContent="Réglages de l'agent importés. Ils sont identiques à ceux du fichier."; if(route==="admin"&&adminTab==="agent") setTimeout(render,1200); }
   catch(e){ msg.textContent="Échec de l'import ("+S(e&&e.code||e)+")."; }
 }
@@ -1179,13 +1793,13 @@ async function importCourses(file,msg){
     let added=0, skipped=0, addedD=0;
     for(const d of devs){
       if(!d||!(A(d.exercices).length||(d.correction&&A(d.correction.exercices).length))) continue;
-      const {id, ...data}=d;
+      const {id, ...data}=normMat(d);
       if(devoirs.some(x=>x.createdAt===data.createdAt&&S(x.titre)===S(data.titre))) continue;
       await db.collection("devoirs").add({...data, createdAt:data.createdAt||Date.now()}); addedD++;
     }
     for(const c of list){
       if(!c||!A(c.resume).length){ skipped++; continue; }
-      const {id, ...data}=c;
+      const {id, ...data}=normMat(c);
       if(courses.some(x=>x.titre===data.titre&&x.createdAt===data.createdAt)){ skipped++; continue; }
       await db.collection("cours").add({...data, createdAt:data.createdAt||Date.now()}); added++;
     }
@@ -1245,8 +1859,11 @@ function renderSuivi(v){
 
 // ---------- Création d'un cours ----------
 function buildPrompt(d){
-  return `${majPrincipes(agent.principes)||PRINCIPES_ORIGINE}
-${S(agent.consignesPlus).trim()?"\nConsignes en plus du parent :\n"+agent.consignesPlus+"\n":""}
+  const bdc=bdActive(agent,d.matiere,d.format);
+  const pr=bdc?(S(agentBD.principes).trim()||PRINCIPES_BD):(majPrincipes(agent.principes)||PRINCIPES_ORIGINE);
+  const plus=bdc?[agent.consignesPlus,agentBD.consignesPlus].map(x=>S(x).trim()).filter(Boolean).join("\n"):S(agent.consignesPlus).trim();
+  return `${pr}
+${plus?"\nConsignes en plus du parent :\n"+plus+"\n":""}
 ${formatSpec(agent,d.matiere,d.format)}
 
 DEMANDE DU PARENT
@@ -1304,11 +1921,56 @@ async function generate(extraRequest){
     applyResult(messages,res);
     if(draft&&draft.course&&!IS_APP){
       const c=draft.course;
+      const dr=await drawBd(c,draft.matiere,(t)=>{ genMsg=t; const s=$("#gen-status"); if(s) s.textContent=t; });
+      draft.cout=(draft.cout||0)+dr.cout;
       const id=await addBrouillon("cours", {...c, matiere:draft.matiere, chapitre:draft.chapitre, source:S(draft.source).slice(0,20000), notes:draft.notes, exemple:false}, draft.messages, draft.cout);
       draft=null; genBusy=false; genMsg=""; openValider(id); return;
     }
   }catch(e){ applyError(e); }
   genBusy=false; render();
+}
+
+// ---------- Dessinateur de l'agent BD : chaque case est dessinée par un appel court (évite les réponses trop longues) ----------
+function bdJobs(c){
+  const jobs=[];
+  if(bdGpt()) return jobs;
+  if(c.bd&&c.bd.style==="dynamique") A(c.bd.cases).forEach((k,i)=>{ if(k&&!k.svg&&!kitHas(S(k.decor))&&S(k.dessin).trim()) jobs.push({k, label:"case "+(i+1), recit:S(k.recit), bulles:A(k.bulles), large:k.taille==="large", pre:"c"+(i+1)+"_"}); });
+  A(c.exercices).forEach((e,i)=>{ const k=e&&e.scene; if(k&&!k.svg&&!kitHas(S(k.decor))&&S(k.dessin).trim()) jobs.push({k, label:"exercice "+(i+1), recit:S(e.titre), bulles:A(k.bulles), large:false, pre:"e"+(i+1)+"_"}); });
+  return jobs;
+}
+function drawPrompt(c,matiere,j){
+  const h=heroOf(matiere), cote=j.k.cote_heros==="droite"?"droite":"gauche";
+  return `Tu es le dessinateur de l'agent BD. Tu dessines des cases de BD modernes pour un ado de 12 ans autiste et TDAH.
+Style : BD d'humour scolaire dynamique pour un ado de 12 ans, pas un style pour petits. Trait noir épais et vif, grands personnages expressifs aux poses exagérées. Couleurs franches mais pas criardes. Décor simple, 2 ou 3 éléments, pas de fouillis. Pas de violence, rien qui fait peur. Tu inventes tes personnages : ne copie aucune BD existante.
+${DESSIN_BD}
+Format : <svg viewBox='${j.large?"0 0 600 240":"0 0 300 220"}'> (case ${j.large?"large, en plan large":"normale"}). ${j.large?"7000":"5000"} caractères maximum.
+Éléments SVG autorisés : svg, g, path, circle, ellipse, rect, line, polyline, polygon, text, defs, linearGradient, radialGradient, stop. Pas de script, pas d'image, pas de lien, pas de <use>, pas de style, pas de filtre. Chaque id commence par ${j.pre} (exemple : id='${j.pre}ciel').
+${h?`Ne dessine PAS ${h.nom} (le chien héros) : l'application l'ajoute elle-même. Laisse vide le coin en bas à ${cote} (environ ${j.large?"110 de large x 150":"100 de large x 130"} de haut).
+`:""}
+LA CASE À DESSINER (cours « ${S(c.titre)} », ${matiere}) :
+Récit : ${j.recit}
+À dessiner : ${S(j.k.dessin)}
+${j.bulles.length?"Personnages qui parlent : "+j.bulles.map(b=>S(b.qui)).join(", ")+"\n":""}
+Réponds uniquement avec le code SVG, de <svg à </svg>, sans texte avant ni après.`;
+}
+function svgOf(t){ const m=S(t).match(/<svg[\s\S]*<\/svg>/i); if(!m) throw new Error("Pas de SVG"); return m[0]; }
+async function drawBd(c,matiere,onMsg){
+  const jobs=bdJobs(c); let done=0, cout=0, rates=0;
+  if(!jobs.length) return {cout, rates};
+  const say=()=>onMsg&&onMsg(`L'agent BD dessine les cases : ${done} sur ${jobs.length}…`);
+  say();
+  const one=async(j)=>{
+    for(let essai=1; essai<=2; essai++){
+      try{
+        const res=await sampleJson([{role:"user",content:drawPrompt(c,matiere,j)}],{modelTier:"complex",cache:false,maxEuros:0.30}, t=>{ const x=svgOf(t); if(!cleanSvg(x)) throw new Error("SVG illisible"); });
+        j.k.svg=svgOf(res.text); if(typeof res.coutEuros==="number") cout+=res.coutEuros; break;
+      }catch(e){ if(essai===2) rates++; }
+    }
+    done++; say();
+  };
+  let next=0; const worker=async()=>{ while(next<jobs.length){ await one(jobs[next++]); } };
+  await Promise.all([worker(),worker(),worker()]);
+  return {cout, rates};
 }
 function applyResult(messages,res){
   genMsg="";
@@ -1765,19 +2427,126 @@ async function modifyBrouillon(b, request){
   valBusy=true; valErr=""; valMsg="Claude modifie… (1 à 2 minutes)"; render();
   try{
     const prev=A(b.messages);
-    const ans=JSON.stringify(b.kind==="correction"?b.data.correction:b.data);
+    const sansSvg=(k,v)=>((k==="svg"&&typeof v==="string"&&v.length>300)||k==="img")?undefined:v;
+    const ans=JSON.stringify(b.kind==="correction"?b.data.correction:b.data, b.kind==="cours"?sansSvg:undefined);
     const messages=(prev.length?prev.filter(m=>m.role==="user").slice(0,1):[{role:"user",content:"Voici un contenu créé pour l'enfant."}])
       .concat([{role:"assistant",content:ans},{role:"user",content:`Modifie ce contenu selon cette demande du parent : ${request}\nLes photos d'origine ne sont plus jointes : garde le contenu déjà lu. Réponds avec l'objet JSON complet, au même format, sans texte autour.`}]);
     const res=await sampleJson(messages,{modelTier:"complex",cache:false,onText:({text})=>{ valMsg=`Claude modifie… (${text.length} caractères)`; const n=$("#val-status"); if(n) n.textContent=valMsg; }}, t=>{ const o=parseJsonObj(t); if(!A(o.resume).length&&!A(o.exercices).length) throw new Error("Réponse incomplète"); }, n=>{ valMsg=`Mauvais format, Claude recommence (essai ${n} sur 3)…`; const x=$("#val-status"); if(x) x.textContent=valMsg; });
     const o=parseJsonObj(res.text);
     let data;
-    if(b.kind==="cours"){ if(!A(o.resume).length) throw new Error("Cours incomplet"); data={...b.data, ...o}; }
+    if(b.kind==="cours"){ if(!A(o.resume).length) throw new Error("Cours incomplet"); data={...b.data, ...o};
+      // remettre les dessins des cases qui n'ont pas changé, dessiner les autres
+      const old=b.data||{}, same=(a,z)=>a&&z&&S(a.dessin)===S(z.dessin)&&z.svg;
+      if(data.bd&&old.bd) A(data.bd.cases).forEach((k,i)=>{ const z=A(old.bd.cases)[i]; if(k&&z&&z.img&&S(k.dessin)===S(z.dessin)) k.img=z.img; });
+      A(data.exercices).forEach((e,i)=>{ const z=A(old.exercices)[i]; if(e&&e.scene&&z&&z.scene&&z.scene.img&&S(e.scene.dessin)===S(z.scene.dessin)) e.scene.img=z.scene.img; });
+      if(data.bd&&old.bd) A(data.bd.cases).forEach((k,i)=>{ const z=A(old.bd.cases)[i]; if(k&&!k.svg&&(same(k,z)||(!S(k.dessin)&&z&&z.svg))) k.svg=z.svg; });
+      A(data.exercices).forEach((e,i)=>{ const z=A(old.exercices)[i]; if(e&&e.scene&&!e.scene.svg&&z&&z.scene&&(same(e.scene,z.scene)||!S(e.scene.dessin))) e.scene.svg=z.scene.svg; });
+      if(data.illustration&&old.illustration&&!data.illustration.svg) data.illustration=old.illustration;
+      const dr=await drawBd(data,data.matiere||b.matiere,(t)=>{ valMsg=t; const n=$("#val-status"); if(n) n.textContent=t; }); res.coutEuros=(res.coutEuros||0)+dr.cout; }
     else if(b.kind==="correction"){ if(!A(o.exercices).length) throw new Error("Correction incomplète"); data={...b.data, correction:o}; }
     else { if(!A(o.exercices).length) throw new Error("Devoir incomplet"); data={...b.data, ...o}; }
     await db.doc(BROUILLONS+"/"+b.id).set({...b, id:undefined, data, messages:messages.concat([{role:"assistant",content:S(res.text).slice(0,60000)}]).slice(-4), titre:S(data.titre)||S(data.correction&&data.correction.titre)||b.titre, cout:(b.cout||0)+(typeof res.coutEuros==="number"?res.coutEuros:0), modifs:(b.modifs||0)+1});
     valMsg="Modification faite. Relis ci-dessous.";
   }catch(e){ valErr=devErrorText(e).replace("Touche encore Corriger.","Réessaie."); valMsg=""; }
   valBusy=false; render();
+}
+// ================= Planches dessinées par ChatGPT =================
+function plancheCases(c){
+  const out=[];
+  if(c.bd&&c.bd.style==="dynamique") A(c.bd.cases).forEach((k,i)=>{ if(k) out.push({k, nom:"Case "+(i+1)}); });
+  A(c.exercices).forEach((e,i)=>{ if(e&&e.scene&&(S(e.scene.dessin)||e.scene.img)) out.push({k:e.scene, nom:"Petite case de l'exercice "+(i+1)}); });
+  const g=[]; for(let i=0;i<out.length;i+=6) g.push(out.slice(i,i+6)); return g;
+}
+function plancheGrille(n){ return n<=1?{cols:1,rows:1}:{cols:2,rows:Math.ceil(n/2)}; }
+function planchePrompt(c,gr,gi,total){
+  const h=heroOf(c.matiere), {cols,rows}=plancheGrille(gr.length), cp=h?compagnon():null;
+  const cast=A(c.bd&&c.bd.casting).filter(x=>S(x&&x.nom).trim()&&!(cp&&S(x.nom).trim().toLowerCase()===cp.nom.toLowerCase()));
+  const cpLigne=cp?`- ${cp.nom} : un garçon de 12 ans, le compagnon d'aventure de ${h.nom}${cp.apparence?" ("+cp.apparence+")":""}. Si une image de ${cp.nom} est jointe, garde exactement son visage, ses cheveux et ses habits, dessinés dans le même style BD.\n`:"";
+  const cote=(k)=>h&&S(k.heros)?` ${h.nom} est à ${k.cote_heros==="droite"?"droite":"gauche"} de la case.`:"";
+  return `Dessine la planche ${gi+1} sur ${total} d'une bande dessinée pour un cours de 6e (« ${S(c.titre)} »). Format portrait.
+Mise en page : ${gr.length} case${gr.length>1?"s":""} de même taille, en grille de ${cols} colonne${cols>1?"s":""} et ${rows} ligne${rows>1?"s":""}. Chaque case a un cadre noir épais. Entre les cases, une marge blanche bien visible. Ordre de lecture : de gauche à droite, puis de haut en bas.
+TRÈS IMPORTANT, CASES SIMPLES ET CLAIRES (pour un enfant autiste et TDAH, qui se fatigue vite devant trop d'informations) :
+- Chaque case montre une seule action, facile à comprendre au premier coup d'œil.
+- 1 à 3 personnages par case, grands et bien visibles. Jamais de foule ni de personnages en arrière-plan.
+- Décor très simple : 2 ou 3 éléments, fond calme et peu détaillé, pas d'objets éparpillés, pas de petits détails.
+- Un seul point important par case, au centre de l'attention. Couleurs franches mais douces, pas criardes.
+- Si une description de case contient trop de choses, garde seulement l'action principale.
+AUCUN TEXTE dans l'image. Pas de bulle, pas de lettre, pas de numéro, pas de bruitage écrit. Les textes seront ajoutés ensuite. Dans chaque case, garde le quart du haut assez simple (ciel, mur), car les bulles iront là.
+${gi>0?"Garde exactement le même style et les mêmes personnages que dans les planches précédentes.\n":""}
+Personnages (toujours les mêmes, dans toutes les cases) :
+${h&&h.nom==="Filou"?`- ${KIT_FILOU} Si une image de Filou est jointe, garde-le exactement pareil.\n`:h?`- ${h.nom} : ${S(h.desc)}\n`:""}${cpLigne}${cast.map(x=>`- ${S(x.nom)} : ${S(x.apparence)}`).join("\n")}
+
+Les cases :
+${gr.map((x,i)=>`${i+1}. ${S(x.k.dessin).trim().replace(/([^.!?])$/,"$1.")}${cote(x.k)}`).join("\n")}
+
+${KIT_STYLE.replace("Aucun texte, aucune bulle, aucun cadre.","Aucun texte, aucune bulle.")}`;
+}
+let plMsg={}, plBusy="";
+async function plancheUpload(b,gi,file){
+  const mk=b.id+"_"+gi;
+  if(!assetsApi||!db){ plMsg[mk]="L'envoi d'images n'est pas disponible ici."; render(); return; }
+  plBusy=mk; plMsg[mk]="Découpage de la planche…"; render();
+  try{
+    const data=JSON.parse(JSON.stringify(b.data||{})); delete data.id;
+    const gr=plancheCases(data)[gi]; if(!gr) throw new Error("planche");
+    const {cols,rows}=plancheGrille(gr.length);
+    const cv=await kitCanvas(file,2400);
+    kitFondTransparent(cv.getContext("2d"),cv.width,cv.height);
+    const blocs=kitBlocs(cv,{cols,rows,max:gr.length,join:1});
+    const vieux=[]; let n=0;
+    for(let i=0;i<gr.length&&i<blocs.length;i++){
+      const bx=blocs[i], ins=Math.round(Math.min(bx.w,bx.h)*0.025);
+      const sw=bx.w-2*ins, sh=bx.h-2*ins, r=Math.min(1,900/sw);
+      const c2=document.createElement("canvas"); c2.width=Math.round(sw*r); c2.height=Math.round(sh*r);
+      const x=c2.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c2.width,c2.height); x.drawImage(cv,bx.x+ins,bx.y+ins,sw,sh,0,0,c2.width,c2.height);
+      plMsg[mk]=`Envoi de la case ${i+1} sur ${gr.length}…`; render();
+      const up=await assetsApi.upload(await kitBlob(c2,false));
+      if(gr[i].k.img) vieux.push(gr[i].k.img);
+      gr[i].k.img=up.id; n++;
+    }
+    await db.doc(BROUILLONS+"/"+b.id).set({...b, id:undefined, data});
+    for(const id of vieux){ try{ await assetsApi.delete(id); }catch(e){} }
+    plMsg[mk]=blocs.length===gr.length?`${n} case${n>1?"s":""} ajoutée${n>1?"s":""}. Vérifie la BD plus bas.`:`J'ai trouvé ${blocs.length} cases au lieu de ${gr.length}. Vérifie la BD plus bas. Si l'ordre est faux, redemande la planche à ChatGPT avec des marges blanches plus larges.`;
+  }catch(e){ plMsg[mk]="Échec ("+S(e&&e.code||e&&e.message||e)+")."; }
+  plBusy=""; render();
+}
+async function plancheRetirer(b,gi){
+  const mk=b.id+"_"+gi;
+  try{
+    const data=JSON.parse(JSON.stringify(b.data||{})); delete data.id;
+    const gr=plancheCases(data)[gi]||[], vieux=gr.map(x=>x.k.img).filter(Boolean);
+    gr.forEach(x=>{ delete x.k.img; });
+    await db.doc(BROUILLONS+"/"+b.id).set({...b, id:undefined, data});
+    if(assetsApi) for(const id of vieux){ try{ await assetsApi.delete(id); }catch(e){} }
+    plMsg[mk]="Images retirées.";
+  }catch(e){ plMsg[mk]="Échec ("+S(e&&e.code||e)+")."; }
+  render();
+}
+function renderPlanches(v,b){
+  const c=b.data||{}; if(!(c.bd&&c.bd.style==="dynamique")) return;
+  const grs=plancheCases(c); if(!grs.length) return;
+  const faites=grs.filter(gr=>gr.every(x=>KIT_ID.test(S(x.k.img)))).length;
+  const box=el("section",{class:"panel"}, el("h3",{text:`Dessins de la BD par ChatGPT (${faites} planche${faites>1?"s":""} sur ${grs.length})`}),
+    el("ol",null,
+      el("li",{text:`Ouvre une nouvelle conversation dans ChatGPT. Joins une image de Filou${compagnon()?" et une image de "+compagnon().nom:""} si tu en as (par exemple leurs planches du kit).`}),
+      el("li",{text:"Pour chaque planche : copie la demande, colle-la dans ChatGPT, puis enregistre l'image. Fais toutes les planches dans la même conversation."}),
+      el("li",{text:"Ajoute chaque image ici. La page découpe les cases et pose les bulles écrites par Claude."})),
+    el("p",{class:"note",text:"Tant qu'une planche manque, ses cases gardent un dessin simple."}),
+    assetsApi?null:el("div",{class:"notice",text:"L'envoi d'images n'est pas disponible ici. Ouvre la page sur claude.ai avec ton compte."}));
+  grs.forEach((gr,gi)=>{
+    const mk=b.id+"_"+gi, ok=gr.every(x=>KIT_ID.test(S(x.k.img))), some=gr.some(x=>x.k.img);
+    const inp=el("input",{type:"file",accept:"image/png,image/jpeg,image/webp",hidden:true});
+    inp.addEventListener("change",()=>{ if(inp.files&&inp.files[0]) plancheUpload(b,gi,inp.files[0]); inp.value=""; });
+    const msg=el("span",{class:"meta",role:"status",text:S(plMsg[mk])});
+    const pr=planchePrompt(c,gr,gi,grs.length);
+    const copier=el("button",{class:"btn",type:"button",onclick:async()=>{ try{ await navigator.clipboard.writeText(pr); msg.textContent="Demande copiée. Colle-la dans ChatGPT."; }catch(e){ msg.textContent="Sélectionne le texte de la demande et copie-le."; } }},"Copier la demande");
+    box.append(el("div",{class:"planche"},
+      el("div",{class:"row"}, el("strong",{text:`Planche ${gi+1} : ${gr.map(x=>x.nom.replace("Petite case de l'exercice","exercice")).join(", ")}`}), ok?el("span",{class:"badge good",text:"ajoutée"}):null),
+      el("details",null, el("summary",{text:"Voir la demande à copier"}), el("p",{class:"kit-prompt",text:pr})),
+      el("div",{class:"row"}, copier, el("button",{class:"btn"+(ok?"":" primary"),type:"button",disabled:!!plBusy||!assetsApi,onclick:()=>inp.click()}, ok?"Remplacer l'image":"Ajouter l'image de la planche"), some?el("button",{class:"btn danger",type:"button",onclick:()=>plancheRetirer(b,gi)},"Retirer"):null, inp),
+      msg));
+  });
+  v.append(box);
 }
 function renderValider(v){
   if(!brouillons.length){ v.append(el("div",{class:"empty"}, el("p",{text:"Rien à valider pour l'instant."}), el("p",{text:"Chaque cours ou devoir créé arrive ici. Ton enfant ne le voit qu'après « Publier »."}))); return; }
@@ -1800,6 +2569,7 @@ function renderValider(v){
     valErr?el("div",{class:"err",text:valErr}):null,
     b.cout?el("p",{class:"meta",text:"Coût : environ "+Number(b.cout).toFixed(2).replace(".",",")+" €"}):null);
   v.append(actions);
+  if(b.kind==="cours") renderPlanches(v,b);
   const d={...(b.data||{})}; delete d.id;
   if(b.kind==="correction"){ renderCorrectionBody(v,{...d, createdAt:b.createdAt}); return; }
   const keep=mode; mode="complet"; renderCourseContent(v,d,{parent:true}); mode=keep;
@@ -1832,7 +2602,7 @@ Réponds uniquement avec ce JSON, sans texte avant ni après : {"photos":[{"n":1
       const o=extractJson(res.text);
       chunk.forEach((_,i)=>{
         const r=A(o.photos).find(x=>Number(x.n)===i+1)||{};
-        const matiere=MATIERES.includes(r.matiere)?r.matiere:(S(r.matiere).trim()&&r.matiere!=="Autre"?S(r.matiere):"Autre");
+        const matiere=MATIERES.includes(r.matiere)?r.matiere:r.matiere==="Histoire-Géographie"?matiereHG({chapitre:r.chapitre}):(S(r.matiere).trim()&&r.matiere!=="Autre"?S(r.matiere):"Autre");
         const info={matiere, chapitre:S(r.chapitre).trim()||"À vérifier", indice:S(r.indice)};
         lot.infos[start+i]=info;
         if(!known.some(k=>k.matiere===info.matiere&&normChap(k.chapitre)===normChap(info.chapitre))) known.push({matiere:info.matiere,chapitre:info.chapitre});
@@ -1866,7 +2636,8 @@ async function lotCreate(){
       let c;
       try{ c=parseCourse(res.text); }
       catch(e){ if(res.truncated) throw {code:"budget",message:`Le cours a été coupé : il a atteint le plafond de coût (${lotEuros().toFixed(2).replace(".",",")} €). Augmente le plafond ou demande moins d'exercices.`}; throw e; }
-      const cout=typeof res.coutEuros==="number"?res.coutEuros:null;
+      const dr=await drawBd(c,g.matiere,(t)=>{ const n=document.getElementById("lot-live"); if(n) n.textContent=t; });
+      const cout=typeof res.coutEuros==="number"?res.coutEuros+dr.cout:null;
       g.brouillonId=await addBrouillon("cours", {...c, matiere:g.matiere, chapitre:g.chapitre, source:"", notes:lot.notes, exemple:false}, messages.concat([{role:"assistant",content:res.text}]), cout);
       g.titre=S(c.titre); g.cout=cout; g.etat="ok";
       if(IS_APP){ lsSet("brouillon-meta",null); try{ Android.clearGeneration(); }catch(_){} }
@@ -2008,6 +2779,7 @@ const timer=setTimeout(()=>{ if(!loaded){ loadError="Les cours ne se chargent pa
   [db,user,sample]=await Promise.all([w.use("db"),w.use("user"),w.use("sample")]);
   if(!webSpeech()){ tts=await w.use("tts").catch(()=>null); }
   downloads=await w.use("downloads").catch(()=>null);
+  assetsApi=await w.use("assets").catch(()=>null);
   isOwner=(await (user&&user.isOwner?user.isOwner().catch(()=>false):false))??false;
   if(sample&&sample.limits){ const l=await sample.limits().catch(()=>null); imagesOk=!!(l&&l.images); if(l&&l.images&&l.images.maxCount) maxImages=l.images.maxCount; } else imagesOk=false;
   if(!db){ clearTimeout(timer); loadError="Les cours ne sont pas accessibles ici. Connecte-toi à claude.ai pour les lire."; }
@@ -2015,11 +2787,12 @@ const timer=setTimeout(()=>{ if(!loaded){ loadError="Les cours ne se chargent pa
   if(IS_APP) restoreGeneration();
   if(adminState==="unlocked") await loadAdminData();
   if(db){
+    db.doc("kit/images").onSnapshot(s=>{ kit=s.exists?(s.data()||{}):{}; if(route!=="admin"||adminTab==="agentbd") render(); },()=>{});
     db.doc("profil/enfant").onSnapshot(s=>{ const p=s.exists?S((s.data()||{}).prenom).trim():""; if(s.exists&&p!==prenom){ prenom=p; lsSet("prenom",p||null); if(route==="home") render(); } },()=>{});
-    db.collection("devoirs").onSnapshot(snap=>{ devoirs=snap.docs.map(d=>({id:d.id,...(d.data()||{})})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); if(route==="devoirs"||route==="devoir") render(); },()=>{});
+    db.collection("devoirs").onSnapshot(snap=>{ devoirs=snap.docs.map(d=>normMat({id:d.id,...(d.data()||{})})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); if(route==="devoirs"||route==="devoir") render(); },()=>{});
     db.collection("cours").onSnapshot(snap=>{
       clearTimeout(timer);
-      courses=snap.docs.map(d=>({id:d.id,...(d.data()||{})})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      courses=snap.docs.map(d=>normMat({id:d.id,...(d.data()||{})})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
       const first=!loaded; loaded=true; loadError="";
       if(first || route!=="course") render();
     }, err=>{ clearTimeout(timer); loadError="Erreur de chargement des cours ("+S(err&&err.code)+")."; render(); });

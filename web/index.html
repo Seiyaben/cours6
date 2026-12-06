@@ -2209,17 +2209,11 @@ function renderDevoirForm(v){
   });
   v.append(form);
 }
-let confirmDevDelete=false, devDelErr="";
+let devDelErr="";
 async function deleteDevoir(d){
   devDelErr="";
   try{ await db.doc("devoirs/"+d.id).delete(); devoirs=devoirs.filter(x=>x.id!==d.id); return true; }
   catch(e){ devDelErr="Le devoir n'a pas pu être supprimé ("+S(e&&(e.message||e.code)||e)+"). Réessaie."; return false; }
-}
-function devDeleteRow(d){
-  return el("div",{class:"row"}, confirmDevDelete
-    ? [el("span",{text:"Supprimer ce devoir pour de bon ?"}), el("button",{class:"btn danger",type:"button",onclick:async()=>{ const ok=await deleteDevoir(d); confirmDevDelete=false; if(ok) go("devoirs"); else render(); }},"Oui, supprimer"), el("button",{class:"btn",type:"button",onclick:()=>{confirmDevDelete=false;render();}},"Non")]
-    : el("button",{class:"btn danger",type:"button",onclick:()=>{confirmDevDelete=true;devDelErr="";render();}},"Supprimer ce devoir"),
-    devDelErr?el("div",{class:"err",role:"alert",text:devDelErr}):null);
 }
 function renderDevoir(v){
   if(routeId==="nouveau"){ if(!CAN_CREATE){ go("devoirs"); return; } return renderDevoirForm(v); }
@@ -2240,13 +2234,10 @@ function renderDevoir(v){
         el("p",{class:"note",text:"Ce devoir a été créé avant les cases à toucher. Claude peut ajouter les choix à toucher (vert si juste, rouge si faux) et les espaces pour écrire les réponses."}),
         el("div",{class:"row"}, el("button",{class:"btn primary",type:"button",disabled:ndqBusy,onclick:()=>ndAddQuestions(d)},"Ajouter les réponses dans l'application"), el("span",{class:"meta",role:"status",text:ndqMsg}))));
       else if(ndqMsg&&!ndqBusy) v.append(el("p",{class:"meta",role:"status",text:ndqMsg}));
-      v.append(devDeleteRow(d));
-    }else if(isOwner&&!IS_APP) v.append(el("p",{class:"note",text:"Pour supprimer ce devoir, ouvre l'Espace parent avec ton mot de passe, puis reviens ici (ou va dans « Cours, devoirs et retours »)."}));
+    }
     return;
   }
   renderCorrectionBody(v,d);
-  if(adminState==="unlocked") v.append(devDeleteRow(d));
-  else if(isOwner&&!IS_APP) v.append(el("p",{class:"note",text:"Pour supprimer ce devoir, ouvre l'Espace parent avec ton mot de passe, puis reviens ici (ou va dans « Cours, devoirs et retours »)."}));
   if(d.coutEuros!=null&&adminState==="unlocked") v.append(el("p",{class:"meta",text:"Coût de la correction : environ "+Number(d.coutEuros).toFixed(2).replace(".",",")+" €"}));
 }
 
